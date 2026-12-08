@@ -809,6 +809,7 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
           <span class="tag">${LX.esc(p.category)}</span><span class="tag">${STATUS[p.status] || ''}</span>
           <span class="tag">@${LX.esc(p.owner_username || '')}</span>
           <button class="fav ${fav ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" style="position:static">♥</button>
+          <div class="stars" data-sb-stars="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" data-r="${n}" class="${n <= ((S.rate||{})[p.id]||0) ? 'on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>
           ${mine ? `<a class="btn ghost sm" href="#studio" data-m>Изменить в студии</a>` : ''}
         </div>
         <h1 style="font-size:clamp(36px,6vw,72px);margin:14px 0">${LX.esc(p.title)}</h1>
@@ -816,10 +817,17 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
         <div style="margin:20px 0">${(p.tags || []).map((t) => `<span class="tag">#${LX.esc(t)}</span>`).join(' ')}</div>
         <h2 style="font-size:28px;margin:26px 0 12px">Материалы</h2>
         ${files.length ? files.map((f) => `<div class="lx-row"><div class="lx-ic">📄</div><div class="lx-name">${LX.esc(f.name)}<small>${LX.fmtBytes(f.size)} · ${LX.esc(f.mime || '')}</small></div>
-          <div class="lx-acts"><a class="chip" href="${LX.fileUrl(f.id)}" target="_blank" rel="noopener">Открыть</a><a class="chip" href="${LX.fileUrl(f.id, true)}">Скачать</a></div></div>`).join('') : '<div class="empty">Материалов пока нет.</div>'}
+          <div class="lx-acts"><a class="chip" href="${LX.fileUrl(f.id)}" target="_blank" rel="noopener">Открыть</a><a class="chip" href="${LX.fileUrl(f.id, true)}" download="${LX.esc(f.name)}">Скачать</a></div></div>`).join('') : '<div class="empty">Материалов пока нет.</div>'}
         <div style="margin-top:18px;color:var(--tx2);font-size:13px">Опубликовано: ${LX.fmtDate(p.published_at)} · Просмотров: ${p.views ?? 0}</div>
       </div>`;
       LX.bindFav(root);
+      root.querySelectorAll('[data-sb-stars] [data-r]').forEach((b) => b.onclick = () => {
+        S.rate = S.rate || {};
+        S.rate[p.id] = +b.dataset.r;
+        try { localStorage.setItem('lumen2', JSON.stringify(S)); } catch (_) {}
+        root.querySelectorAll('[data-sb-stars] [data-r]').forEach((x) => x.classList.toggle('on', +x.dataset.r <= +b.dataset.r));
+        if (window.toast) toast('Оценка: ' + b.dataset.r + ' из 5');
+      });
     },
   });
   LX.bindFav = function (root) { root.querySelectorAll('[data-fav]').forEach((b) => b.onclick = () => LX.toggleFav(b)); };
@@ -3179,7 +3187,6 @@ brand();render();
     catch (e) { return 'file'; }
   };
 
-  // 1. Перехватываем загрузку файла: отправляем в Supabase Storage бакет 'Project'
   var origUpload = LX.localUpload;
   LX.localUpload = async function (u) {
     await origUpload.call(this, u);
@@ -3190,20 +3197,18 @@ brand();render();
         var pub = sb.storage.from(BUCKET).getPublicUrl(safeName);
         if (pub && pub.data && pub.data.publicUrl) {
           fileUrls.set(u.file.name + ':' + u.file.size, pub.data.publicUrl);
-          window.__lastSbFileUrl = pub.data.publicUrl;
+          if (!window.__sbMainFileUrl) window.__sbMainFileUrl = pub.data.publicUrl;
         }
       } else {
-        console.warn('[Supabase upload]', up.error.message);
+        if (window.toast) toast('Supabase Storage: ' + up.error.message);
       }
     } catch (e) {
-      console.warn('[Supabase upload]', e);
+      if (window.toast) toast('Ошибка загрузки в Supabase');
     }
   };
 
-  // 2. Перехватываем LX.api для чтения/записи проектов в таблицу 'project'
   var origApi = LX.api;
   LX.api = async function (method, url, body) {
-    // Открытие проекта из Supabase (#p-sb-<id>)
     if (method === 'GET' && /^\/projects\/sb-/.test(url)) {
       var sid = url.replace('/projects/sb-', '').split('?')[0];
       var p = sbProjects.get(sid);
@@ -3235,14 +3240,14 @@ brand();render();
 
     var res = await origApi.call(this, method, url, body);
 
-    // При публикации проекта сохраняем запись в таблицу Supabase 'project'
     if (method === 'PATCH' && /^\/projects\/[^/]+$/.test(url) && body && body.status === 'published' && res && !res._sbSaved) {
       try {
-        var fUrl = window.__lastSbFileUrl || '';
-        if (!fUrl && res.attachments && res.attachments.length) {
+        var fUrl = '';
+        if (res.attachments && res.attachments.length) {
           var att = res.attachments[0];
           fUrl = fileUrls.get(att.name + ':' + att.size) || '';
         }
+        if (!fUrl) fUrl = window.__sbMainFileUrl || '';
         var ins = await sb.from(TABLE).insert({
           title: res.title || 'Без названия',
           description: res.description || '',
@@ -3251,29 +3256,31 @@ brand();render();
         if (!ins.error && ins.data) {
           res._sbSaved = true;
           sbProjects.set(String(ins.data.id), ins.data);
-          window.__lastSbFileUrl = '';
+          window.__sbMainFileUrl = '';
         } else if (ins.error) {
-          console.warn('[Supabase db]', ins.error.message);
+          if (window.toast) toast('Supabase DB: ' + ins.error.message);
         }
       } catch (e) {
-        console.warn('[Supabase db]', e);
+        if (window.toast) toast('Ошибка сохранения в Supabase');
       }
     }
     return res;
   };
 
-  // 3. Отдаём прямую ссылку Supabase для вложений
   var origFileUrl = LX.fileUrl;
   LX.fileUrl = function (id, dl) {
     if (typeof id === 'string' && id.startsWith('sbfile-')) {
       var sid = id.slice(7);
       var p = sbProjects.get(sid);
-      if (p && p.file_url) return dl ? p.file_url + (p.file_url.includes('?') ? '&' : '?') + 'download=' : p.file_url;
+      if (p && p.file_url) {
+        if (!dl) return p.file_url;
+        var sep = p.file_url.includes('?') ? '&' : '?';
+        return p.file_url + sep + 'download=' + encodeURIComponent(fileNameFromUrl(p.file_url));
+      }
     }
     return origFileUrl(id, dl);
   };
 
-  // 4. Подгружаем общие проекты из Supabase в общую ленту S.projects
   var origLoadFeed = LX.loadFeed;
   LX.loadFeed = async function () {
     await origLoadFeed.call(this);
