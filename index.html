@@ -810,6 +810,7 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
           <span class="tag">@${LX.esc(p.owner_username || '')}</span>
           <button class="fav ${fav ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" style="position:static">♥</button>
           <div class="stars" data-sb-stars="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" data-r="${n}" class="${n <= ((S.rate||{})[p.id]||0) ? 'on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>
+          <button type="button" class="btn ghost sm" id="lxshare">Поделиться</button>
           ${mine ? `<a class="btn ghost sm" href="#studio" data-m>Изменить в студии</a>` : ''}
         </div>
         <h1 style="font-size:clamp(36px,6vw,72px);margin:14px 0">${LX.esc(p.title)}</h1>
@@ -828,6 +829,13 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
         root.querySelectorAll('[data-sb-stars] [data-r]').forEach((x) => x.classList.toggle('on', +x.dataset.r <= +b.dataset.r));
         if (window.toast) toast('Оценка: ' + b.dataset.r + ' из 5');
       });
+      const shBtn = root.querySelector('#lxshare');
+      if (shBtn) shBtn.onclick = async () => {
+        try {
+          if (navigator.share) await navigator.share({ title: p.title || document.title, url: location.href });
+          else { await navigator.clipboard.writeText(location.href); if (window.toast) toast('Ссылка скопирована'); }
+        } catch (e) { if (window.toast) toast('Не удалось поделиться'); }
+      };
     },
   });
   LX.bindFav = function (root) { root.querySelectorAll('[data-fav]').forEach((b) => b.onclick = () => LX.toggleFav(b)); };
@@ -1557,7 +1565,7 @@ addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()===
 /* router */
 function render(){const h=location.hash.slice(1)||"home",app=$("#app");let v;
  $$(".links a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+(h.startsWith("p-")?"projects":h==="about"||h==="contacts"?"home":h)));menu(false);$("#nb").style.display=auth?"":"none";
- if(h==="projects"){v=projects()}else if(h.startsWith("p-")){v=project(h.slice(2))}else if(h==="review"){v=review()}else if(h==="board"){v=board()}else if(window.LX&&LX.handles(h)){v=LX.view(h)}else if(h==="admin"){v=admin()}else v=home();
+ if(h==="projects"){v=projects()}else if(window.LX&&LX.handles(h)){v=LX.view(h)}else if(h.startsWith("p-")){v=project(h.slice(2))}else if(h==="review"){v=review()}else if(h==="board"){v=board()}else if(h==="admin"){v=admin()}else v=home();
  app.innerHTML=v;
  if(window.LX&&LX.handles(h)){LX.bind(h)}else if(h==="projects"){bindGal()}else if(h==="review")bindReview();else if(h==="board")bindBoard();else if(h==="admin")bindAdmin();else if(h.startsWith("p-")){bindStage(h.slice(2));const imgs=$$(".media img");imgs.forEach((im,k)=>im.onclick=()=>openLb(imgs.map(x=>x.src),k));$$("[data-tag]").forEach(a=>a.onclick=()=>{Q.q=a.dataset.tag;Q.cat="all";Q.favOnly=false});const s=$("#share");if(s)s.onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);toast("Ссылка скопирована")}}catch(e){toast("Не удалось поделиться")}}}
  else{bindCards(app);$$("[data-cat]").forEach(a=>a.onclick=()=>{Q.cat=a.dataset.cat});$$("[data-n]").forEach(n=>{const T=+n.dataset.n,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1400);n.textContent=Math.round(T*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)});reveal();if(h==="about"||h==="contacts")setTimeout(()=>$("#"+h)&&$("#"+h).scrollIntoView({behavior:"smooth"}),300)}
