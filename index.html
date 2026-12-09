@@ -5340,6 +5340,135 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     mountProjectExtras(app, { id: pid, title: document.title });
   }).observe(document.getElementById('app') || document.body, { childList: true });
 
+
+  // ==================== FILE ANALYTICS MODAL IN #files (iOS 27 FLOW ANIMATION + SUPABASE) ====================
+  async function openFileAnalytics(fid, fileName, fileMeta) {
+    var safeKey = '__lx_fstat__:' + (fileName || fid).toLowerCase().replace(/\s+/g, '_');
+    var ov = showModal('lx-fstat-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">' +
+        '<h2 style="font-size:22px;margin:0;word-break:break-word">📊 ' + esc(fileName || 'Файл') + '</h2>' +
+        '<button type="button" class="chip" data-close>✕</button>' +
+      '</div>' +
+      '<div class="lx-hint" id="fstat-meta" style="margin-bottom:14px">' + esc(fileMeta || 'Загрузка статистики из облака…') + '</div>' +
+      '<div class="lx-cnt" id="fstat-kpi">' +
+        '<div><b id="fs-views">…</b><span>просмотров</span></div>' +
+        '<div><b id="fs-dls">…</b><span>скачиваний</span></div>' +
+        '<div><b id="fs-rate">…</b><span>ср. оценка</span></div>' +
+        '<div><b id="fs-cmts">…</b><span>комментов</span></div>' +
+      '</div>' +
+      '<div class="bars in" id="fstat-bars" style="margin-top:16px"></div>' +
+      '<div id="fstat-comments" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)"></div>');
+
+    var rowId = null;
+    var fData = { views: 1, downloads: 0, comments: [] };
+    if (window.__lxCloudKV) {
+      var res = await window.__lxCloudKV.get(safeKey);
+      if (res && res.data) {
+        rowId = res.rowId;
+        fData.views = Number(res.data.views || 0) + 1;
+        fData.downloads = Number(res.data.downloads || 0);
+        fData.comments = Array.isArray(res.data.comments) ? res.data.comments : [];
+      }
+      window.__lxCloudKV.set(safeKey, rowId, fData).then(function (id) { if (id) rowId = id; });
+    }
+
+    // Also check if a published project matches this file name to pull its online ratings & comments
+    var avgRate = '—', extraReacts = 0, projComments = [];
+    var baseTitle = (fileName || '').replace(/\.[^.]+$/, '').toLowerCase();
+    var matchedProj = ((window.S && S.projects) ? S.projects : []).find(function (p) {
+      var pt = (p.title || '').toLowerCase();
+      return pt === baseTitle || pt.includes(baseTitle) || baseTitle.includes(pt);
+    });
+    if (matchedProj && window.__lxSocial) {
+      try {
+        var soc = await window.__lxSocial.load(matchedProj.id);
+        if (soc && soc.data) {
+          var rVals = Object.values(soc.data.rates || {}).filter(function (v) { return v >= 1 && v <= 5; });
+          if (rVals.length) avgRate = (rVals.reduce(function (a, b) { return a + b; }, 0) / rVals.length).toFixed(1) + '★';
+          Object.keys(soc.data.reacts || {}).forEach(function (k) {
+            if (!k.startsWith('__pick_')) extraReacts += Number(soc.data.reacts[k] || 0);
+          });
+          if (Array.isArray(soc.data.comments)) projComments = soc.data.comments;
+        }
+      } catch (e) {}
+    }
+
+    var allComments = fData.comments.concat(projComments);
+    var vEl = ov.querySelector('#fs-views'), dEl = ov.querySelector('#fs-dls'), rEl = ov.querySelector('#fs-rate'), cEl = ov.querySelector('#fs-cmts');
+    if (vEl) vEl.textContent = fData.views;
+    if (dEl) dEl.textContent = fData.downloads;
+    if (rEl) rEl.textContent = avgRate;
+    if (cEl) cEl.textContent = allComments.length;
+
+    var maxV = Math.max(1, fData.views, fData.downloads, allComments.length, extraReacts);
+    var barsEl = ov.querySelector('#fstat-bars');
+    if (barsEl) {
+      barsEl.innerHTML =
+        '<div><span>Просмотры<span>' + fData.views + '</span></span><i style="--w:' + Math.round((fData.views / maxV) * 100) + '%"></i></div>' +
+        '<div><span>Скачивания<span>' + fData.downloads + '</span></span><i style="--w:' + Math.round((fData.downloads / maxV) * 100) + '%"></i></div>' +
+        '<div><span>Реакции<span>' + extraReacts + '</span></span><i style="--w:' + Math.round((extraReacts / maxV) * 100) + '%"></i></div>' +
+        '<div><span>Комментарии<span>' + allComments.length + '</span></span><i style="--w:' + Math.round((allComments.length / maxV) * 100) + '%"></i></div>';
+    }
+
+    var cBox = ov.querySelector('#fstat-comments');
+    function drawFileCmts() {
+      var merged = fData.comments.concat(projComments);
+      if (cEl) cEl.textContent = merged.length;
+      cBox.innerHTML = '<h3 style="font-size:18px;margin:0 0 10px">💬 Комментарии к файлу (' + merged.length + ')</h3>' +
+        '<form id="fstat-cform" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">' +
+          '<input class="in-t" id="fstat-cin" placeholder="Добавить заметку или коммент…" style="flex:1;min-width:160px" required>' +
+          '<button class="btn sm" type="submit">Отправить</button>' +
+        '</form>' +
+        (merged.length ? merged.map(function (c) {
+          return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
+        }).join('') : '<div class="lx-hint">Комментариев пока нет.</div>');
+      cBox.querySelector('#fstat-cform').onsubmit = async function (e) {
+        e.preventDefault();
+        var txt = cBox.querySelector('#fstat-cin').value.trim();
+        if (!txt) return;
+        var author = (window.LX && LX.user && LX.user.username) ? LX.user.username : 'гость';
+        fData.comments.unshift({ author: author, text: txt, date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+        drawFileCmts();
+        if (window.__lxCloudKV) rowId = await window.__lxCloudKV.set(safeKey, rowId, fData);
+      };
+    }
+    drawFileCmts();
+  }
+
+  // Inject "📊 Аналитика" button into every file card on #files & track downloads
+  new MutationObserver(function () {
+    if (!(location.hash || '').startsWith('#files')) return;
+    document.querySelectorAll('#fl .lx-row[data-fid]').forEach(function (row) {
+      var acts = row.querySelector('.lx-acts');
+      if (!acts || acts.querySelector('[data-fstat]')) return;
+      var fid = row.dataset.fid;
+      var nameEl = row.querySelector('.lx-name');
+      var fileName = nameEl && nameEl.firstChild ? nameEl.firstChild.textContent.trim() : 'Файл';
+      var metaEl = nameEl ? nameEl.querySelector('small') : null;
+      var metaTxt = metaEl ? metaEl.textContent.trim() : '';
+
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'chip'; btn.setAttribute('data-fstat', fid);
+      btn.textContent = '📊 Аналитика';
+      btn.onclick = function () { openFileAnalytics(fid, fileName, metaTxt); };
+      acts.appendChild(btn);
+
+      var dlLink = acts.querySelector('a[href]');
+      if (dlLink && !dlLink.dataset.lxDlTrack) {
+        dlLink.dataset.lxDlTrack = '1';
+        dlLink.addEventListener('click', function () {
+          if (!window.__lxCloudKV) return;
+          var sk = '__lx_fstat__:' + fileName.toLowerCase().replace(/\s+/g, '_');
+          window.__lxCloudKV.get(sk).then(function (r) {
+            var d = (r && r.data) || { views: 0, downloads: 0, comments: [] };
+            d.downloads = Number(d.downloads || 0) + 1;
+            window.__lxCloudKV.set(sk, r ? r.rowId : null, d);
+          });
+        });
+      }
+    });
+  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+
   window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI };
 
   function mountDock() {
