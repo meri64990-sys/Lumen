@@ -1653,17 +1653,20 @@ function brand(){const n=S.cfg.name;$(".logo").innerHTML=esc(n.slice(0,-2))+"<i>
 $("#burger").onclick=()=>{$$(".links a").forEach((a,i)=>a.style.setProperty("--i",i));menu()};$("#links").addEventListener("click",e=>{if(e.target.id==="links")menu(false)});addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 /* intro */
 const intro=$("#intro"),INTRO0=intro.outerHTML;let seen=false;try{seen=sessionStorage.getItem("lumenIntro")}catch(e){}
-let _introDone=false, _targetPct=15, _curPct=0;
-window.__lxSetIntroPct=(p)=>{_targetPct=Math.max(_targetPct,Math.min(100,p))};
-const endIntro=()=>{if(_introDone||!intro||!intro.parentNode)return;_introDone=true;_targetPct=100;const pc=$("#pc");if(pc)pc.textContent="100";intro.classList.add("out");try{sessionStorage.setItem("lumenIntro","1")}catch(e){}const h=location.hash;if(!h||h==="#home")render();setTimeout(()=>{if(intro&&intro.parentNode)intro.remove()},900)};
+if(intro&&!intro.querySelector(".lx-ibar")){const w=intro.querySelector(".wrap");if(w)w.insertAdjacentHTML("beforeend",'<div class="lx-ibar"><i id="lx-ibar-fill"></i></div><div class="lx-istage" id="lx-istage">Инициализация…</div>')}
+let _introDone=false, _targetPct=18, _curPct=0;
+window.__lxSetIntroPct=(p,msg)=>{_targetPct=Math.max(_targetPct,Math.min(100,p));const st=$("#lx-istage");if(msg&&st)st.textContent=msg};
+const endIntro=()=>{if(_introDone||!intro||!intro.parentNode)return;_introDone=true;_targetPct=100;const pc=$("#pc");if(pc)pc.textContent="100";const bf=$("#lx-ibar-fill");if(bf)bf.style.transform="scaleX(1)";const st=$("#lx-istage");if(st)st.textContent="Готово";intro.classList.add("out");try{sessionStorage.setItem("lumenIntro","1")}catch(e){}const h=location.hash;if(!h||h==="#home")render();setTimeout(()=>{if(intro&&intro.parentNode)intro.remove()},650)};
 window.__lxEndIntro=endIntro;
 if(matchMedia("(prefers-reduced-motion:reduce)").matches){intro.remove()}else{
   $("#skip").onclick=endIntro;
-  const pc=$("#pc");
+  const pc=$("#pc"),bf=$("#lx-ibar-fill");
   (function tick(){
     if(_introDone||!intro.parentNode)return;
-    _curPct+=(_targetPct-_curPct)*0.16;
-    if(pc)pc.textContent=Math.min(100,Math.round(_curPct));
+    _curPct+=(_targetPct-_curPct)*0.18;
+    const v=Math.min(100,Math.round(_curPct));
+    if(pc)pc.textContent=v;
+    if(bf)bf.style.transform="scaleX("+Math.max(0.04, _curPct/100).toFixed(3)+")";
     requestAnimationFrame(tick);
   })();
   setTimeout(endIntro, 6500);
@@ -2950,7 +2953,6 @@ brand();render();
     var row = document.createElement('div');
     row.id = 'lxtouchstudio';
     row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin:-8px 0 22px';
-    row.appendChild(btn('Сохранить сайт', 'btn ghost', saveSite));
     row.appendChild(btn('Скачать бэкап', 'btn ghost', backup));
     h1.insertAdjacentElement('afterend', row);
   }
@@ -2977,7 +2979,6 @@ brand();render();
     var row = document.createElement('div');
     row.id = 'lxtouchsite';
     row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;margin:-8px 0 22px';
-    row.appendChild(btn('Сохранить сайт', 'btn ghost', saveSite));
     row.appendChild(btn('Скачать бэкап', 'btn ghost', backup));
     h1.insertAdjacentElement('afterend', row);
   }
@@ -3153,10 +3154,7 @@ brand();render();
     var pub = document.createElement('button');
     pub.type = 'button'; pub.className = 'lx-big'; pub.innerHTML = '<span class="ic">⬆</span><span>Опубликовать файл</span>';
     pub.onclick = openPublish;
-    var save = document.createElement('button');
-    save.type = 'button'; save.className = 'lx-big lx-big-save'; save.innerHTML = '<span class="ic">💾</span><span>Сохранить сайт</span>';
-    save.onclick = function () { if (window.lxSaveSite) window.lxSaveSite(); };
-    row.appendChild(pub); row.appendChild(save);
+    row.appendChild(pub);
     row.style.width = '100%';
     if (ghost) ghost.insertAdjacentElement('afterend', row); else anchor.insertAdjacentElement('afterend', row);
   }
@@ -3277,37 +3275,61 @@ main { padding: clamp(86px, 12vw, 110px) clamp(14px, 3.5vw, 48px) 80px; }
   .logo { font-size: 19px; }
   #kb, #burger, #lxsetbtn { width: 40px; height: 40px; }
 }
-/* Themes */
 html[data-theme="cyan"] { --v: #00d2ff; --b: #3a7bd5; }
 html[data-theme="sunset"] { --v: #ff5e62; --b: #ff9966; }
 html[data-theme="mono"] { --v: #e4e4e7; --b: #71717a; }
 html.no-bg #bg, html.no-bg #grain, html.no-bg #pt { display: none !important; }
 html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 
-/* GPU-Only Premium Animations (transform + opacity only, 60fps on mobile) */
+/* GPU-Only Animations */
 @keyframes lxSheen {
   0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); opacity: 0; }
   35% { opacity: .6; }
   100% { transform: translate3d(240%, 0, 0) skewX(-20deg); opacity: 0; }
 }
-@keyframes lxModalSpring {
-  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.94); }
-  65% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.01); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-}
-/* Disable heavy blur keyframes from base template so mobile never drops frames */
 @keyframes lxIn {
   from { opacity: 0; transform: translate3d(0, 14px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
-@keyframes lxLiquid {
-  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.92); }
-  65% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.01); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+@keyframes lxIntroChar {
+  0% { opacity: 0; transform: translate3d(0, 34px, 0) scale(.84); }
+  70% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.03); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); text-shadow: 0 0 38px rgba(124,92,255,.78), 0 0 14px rgba(76,141,255,.45); }
 }
-#intro .t span { filter: none !important; animation: up 0.9s var(--ease) calc(0.15s + var(--i) * 0.05s) both !important; }
-#intro .wrap { transition: transform .6s var(--ease), opacity .5s var(--ease) !important; filter: none !important; }
-#intro.out { clip-path: none !important; opacity: 0 !important; transition: opacity .55s var(--ease) !important; }
+#intro { background: radial-gradient(circle at 50% 42%, rgba(124,92,255,.22), rgba(5,6,10,0) 65%), #05060a !important; }
+#intro .t { min-height: 1.1em; color: #fff; }
+#intro .t span { opacity: 0; filter: none !important; animation: lxIntroChar .78s cubic-bezier(.32,.72,0,1) calc(0.08s + var(--i) * 0.055s) forwards !important; }
+#intro .ln { animation: ln 1.1s .35s cubic-bezier(.32,.72,0,1) forwards !important; }
+#intro .sub { animation: fi .9s .45s cubic-bezier(.32,.72,0,1) forwards !important; }
+#intro .lx-ibar { width: min(260px, 68vw); height: 4px; border-radius: 99px; background: rgba(255,255,255,.1); margin: 22px auto 0; overflow: hidden; }
+#intro .lx-ibar i { display: block; width: 100%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--v), var(--b)); transform-origin: left center; transform: scaleX(.05); will-change: transform; }
+#intro .lx-istage { margin-top: 10px; font-size: 12px; color: var(--tx2); letter-spacing: .06em; min-height: 16px; }
+#intro .wrap { transition: transform .55s cubic-bezier(.32,.72,0,1), opacity .45s ease !important; filter: none !important; }
+#intro.out { clip-path: none !important; opacity: 0 !important; transform: scale(1.06); transition: transform .55s cubic-bezier(.32,.72,0,1), opacity .48s ease !important; }
+#intro.out .wrap { transform: scale(1.12) !important; opacity: 0 !important; filter: none !important; }
+
+/* Gentle, expensive iOS Depth Effect — background stays visible & soft, never vanishes abruptly */
+main { transition: transform .58s cubic-bezier(.22,1,.36,1), border-radius .58s cubic-bezier(.22,1,.36,1); will-change: transform; }
+html.lx-app-open main { transform: scale(0.962) translate3d(0, 4px, 0); border-radius: 26px; pointer-events: none; }
+html.lx-app-open nav { opacity: 0.72; pointer-events: none; transition: opacity .45s cubic-bezier(.22,1,.36,1); }
+
+/* Mobile layout & drawer fixes */
+@media (max-width: 1020px) {
+  #links.links:not(.open) { opacity: 0 !important; pointer-events: none !important; visibility: hidden !important; }
+  #links.links:not(.open) > * { opacity: 0 !important; pointer-events: none !important; }
+}
+@media (max-width: 600px) {
+  main { padding-top: 96px !important; padding-bottom: 100px !important; }
+  .hero .cta, .hero .acts { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .hero .cta .btn, .hero .acts .btn { width: 100%; justify-content: center; }
+  
+#lx-tools-dock { transition: opacity .28s cubic-bezier(.22,1,.36,1), transform .28s cubic-bezier(.22,1,.36,1); }
+html.lx-menu-open #lx-tools-dock, html.lx-app-open #lx-tools-dock, body:has(#links.open) #lx-tools-dock {
+  opacity: 0 !important; transform: scale(0.6) translate3d(0, 16px, 0) !important; pointer-events: none !important;
+}
+
+#lx-tools-dock { right: 12px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+}
 
 .btn:not(.ghost)::before, .lx-big::before {
   content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
@@ -3317,23 +3339,12 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 .btn:not(.ghost):hover::before, .lx-big:hover::before {
   animation: lxSheen .8s var(--ease) forwards;
 }
-.card {
-  transition: transform .4s cubic-bezier(.22,1,.36,1), border-color .35s;
-}
-.card:hover {
-  transform: translate3d(0, -5px, 0) scale(1.01);
-  border-color: rgba(255,255,255,.22);
-}
+.card { transition: transform .4s cubic-bezier(.22,1,.36,1), border-color .35s; }
+.card:hover { transform: translate3d(0, -5px, 0) scale(1.01); border-color: rgba(255,255,255,.22); }
 
 /* Scroll progress ring on #top button */
-#top {
-  background: conic-gradient(var(--v) var(--spct, 0%), rgba(255,255,255,.12) 0);
-  padding: 2px; font-size: 0;
-}
-#top::before {
-  content: "↑"; display: grid; place-items: center; width: 100%; height: 100%;
-  border-radius: 50%; background: var(--bg2); color: var(--tx); font-size: 16px;
-}
+#top { background: conic-gradient(var(--v) var(--spct, 0%), rgba(255,255,255,.12) 0); padding: 2px; font-size: 0; }
+#top::before { content: "↑"; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: var(--bg2); color: var(--tx); font-size: 16px; }
 
 /* Settings button & modals */
 #lxsetbtn {
@@ -3347,57 +3358,44 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 #lxsetbtn:active { transform: scale(.88); }
 @media (max-width: 1020px) { #lxsetbtn { margin-right: 4px; } }
 .lx-modal-bg {
-  position: fixed; inset: 0; z-index: 215; background: rgba(8,9,12,.82);
+  position: fixed; inset: 0; z-index: 215; background: rgba(6,8,14,.46); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   display: grid; place-items: center; padding: 16px;
 }
 .lx-modal-card {
   max-width: 560px; width: 100%; max-height: 88vh; overflow: auto;
-  animation: lxModalSpring .42s var(--ease) both; will-change: transform, opacity;
+  will-change: transform, opacity;
+  background: rgba(14, 16, 24, 0.90) !important;
 }
-.set-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 14px;
-  padding: 13px 0; border-bottom: 1px solid var(--line);
-}
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); }
 .set-row:last-of-type { border-bottom: 0; }
 .set-row b { display: block; font-size: 15px; }
 .set-row small { display: block; color: var(--tx2); font-size: 12px; }
 .set-themes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.set-th {
-  padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line);
-  background: rgba(255,255,255,.04); cursor: pointer; font-size: 13px; color: var(--tx2);
-  display: inline-flex; align-items: center; gap: 6px; transition: .25s;
-}
+.set-th { padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.04); cursor: pointer; font-size: 13px; color: var(--tx2); display: inline-flex; align-items: center; gap: 6px; transition: .25s; }
 .set-th i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
 .set-th.on { border-color: var(--b); color: var(--tx); background: rgba(255,255,255,.12); }
 
-/* Pro Features: Floating Tools Dock, Reactions, Comments, Compare */
-#lx-tools-dock {
-  position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  z-index: 58; display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
-}
+/* Floating Tools Dock & AI */
+#lx-tools-dock { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 58; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .lx-tool-fab {
   width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
-  background: rgba(20,22,30,.92); color: var(--tx); font-size: 18px; cursor: pointer;
+  background: linear-gradient(135deg, var(--v), var(--b)); color: #fff; font-size: 18px; cursor: pointer;
   display: grid; place-items: center; box-shadow: 0 8px 24px -6px rgba(0,0,0,.7);
-  transition: transform .3s var(--sp), border-color .25s;
+  transition: transform .3s var(--sp);
 }
-.lx-tool-fab:hover { transform: scale(1.08); border-color: var(--b); }
-.lx-tool-menu { display: none; flex-direction: column; gap: 8px; align-items: flex-end; }
+.lx-tool-fab:hover { transform: scale(1.08); }
+.lx-tool-menu { display: none; flex-direction: column; gap: 8px; align-items: flex-end; transform-origin: bottom right; }
 .lx-tool-menu.open { display: flex; }
 .lx-tool-pill {
   padding: 9px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.18);
   background: rgba(20,22,30,.95); color: var(--tx); font-size: 13px; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 20px -6px #000;
-  animation: lxModalSpring .32s var(--ease) both; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 20px -6px #000; white-space: nowrap;
+  transition: transform .25s var(--sp), border-color .2s;
 }
 .lx-tool-pill:hover { border-color: var(--v); transform: translate3d(-3px, 0, 0); }
 
 .lx-reacts { display: flex; gap: 8px; flex-wrap: wrap; }
-.lx-react-btn {
-  padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line);
-  background: rgba(255,255,255,.04); cursor: pointer; font-size: 14px; color: var(--tx2);
-  display: inline-flex; align-items: center; gap: 6px; transition: transform .25s var(--sp), border-color .25s;
-}
+.lx-react-btn { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line); background: rgba(255,255,255,.04); cursor: pointer; font-size: 14px; color: var(--tx2); display: inline-flex; align-items: center; gap: 6px; transition: transform .25s var(--sp), border-color .25s; }
 .lx-react-btn:hover { transform: translate3d(0, -2px, 0); border-color: var(--b); }
 .lx-react-btn:active { transform: scale(.92); }
 .lx-react-btn.on { border-color: var(--v); background: rgba(124,92,255,.18); color: var(--tx); }
@@ -3406,7 +3404,174 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 .lx-cmt-hd { display: flex; justify-content: space-between; font-size: 12px; color: var(--tx2); margin-bottom: 4px; }
 .lx-cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
 @media (max-width: 600px) { .lx-cmp-grid { grid-template-columns: 1fr; } }
+
+/* AI Chat UI */
+.ai-log { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; overflow-y: auto; padding: 10px 4px; margin: 10px 0; }
+.ai-msg { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; max-width: 90%; }
+.ai-msg.u { align-self: flex-end; background: linear-gradient(135deg, var(--v), var(--b)); color: #fff; border-bottom-right-radius: 4px; }
+.ai-msg.b { align-self: flex-start; background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--tx); border-bottom-left-radius: 4px; }
+.ai-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+
+
+/* Phone & PC Cross-Device Optimization */
+button, .btn, .chip, .lx-big, .lx-tool-pill, .lx-tool-fab, .card, a { touch-action: manipulation; }
+.lx-modal-card, .lx-term-out, .ai-log { overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(124,92,255,.4) transparent; }
+.lx-modal-card::-webkit-scrollbar, .lx-term-out::-webkit-scrollbar, .ai-log::-webkit-scrollbar { width: 6px; height: 6px; }
+.lx-modal-card::-webkit-scrollbar-thumb, .lx-term-out::-webkit-scrollbar-thumb, .ai-log::-webkit-scrollbar-thumb { background: rgba(124,92,255,.4); border-radius: 99px; }
+html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(6,8,14,.8) !important; }
+@media (max-width: 768px) {
+  .lx-term-in, #ai-in, #nano-ta, .in-t, input, textarea, select { font-size: 16px !important; }
+  .lx-modal-card { max-height: 88dvh; }
+}
+
+/* Lumen Terminal UI */
+.lx-term-card { max-width: 820px !important; width: 100%; padding: 0 !important; overflow: hidden; border: 1px solid rgba(124,92,255,.32) !important; background: rgba(10,11,17,.96) !important; display: flex; flex-direction: column; max-height: 86vh; transition: max-width .38s cubic-bezier(.22,1,.36,1), max-height .38s cubic-bezier(.22,1,.36,1), border-radius .38s cubic-bezier(.22,1,.36,1); }
+.lx-term-card.full { max-width: 100vw !important; width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; border: 0 !important; padding-top: env(safe-area-inset-top, 0px) !important; }
+.lx-term-card.full .lx-term-out { max-height: none !important; flex: 1; }
+.lx-modal-bg.term-full { padding: 0 !important; }
+.lx-term-hd { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; background: rgba(255,255,255,.04); border-bottom: 1px solid rgba(255,255,255,.08); }
+.lx-term-dots { display: flex; gap: 7px; align-items: center; }
+.lx-term-dots i { width: 11px; height: 11px; border-radius: 50%; display: block; }
+.lx-term-title { font: 600 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lx-term-out { flex: 1; min-height: 240px; max-height: 52vh; overflow-y: auto; padding: 14px 16px; font: 400 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #e4e4f0; word-break: break-word; }
+.lx-term-line { margin-bottom: 6px; white-space: pre-wrap; }
+.lx-term-line.cmd { color: #fff; font-weight: 600; }
+.lx-term-line.ok { color: #4ade80; }
+.lx-term-line.err { color: #fb7185; }
+.lx-term-line.info { color: #93c5fd; }
+.lx-term-line.dim { color: #8b8d9e; }
+.lx-term-qbar { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px; border-top: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.02); -webkit-overflow-scrolling: touch; }
+.lx-term-qbar::-webkit-scrollbar { display: none; }
+.lx-term-q { flex: none; padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(124,92,255,.35); background: rgba(124,92,255,.12); color: #d8d4ff; font: 500 12px ui-monospace, monospace; cursor: pointer; white-space: nowrap; }
+.lx-term-q:active { transform: scale(.94); }
+.lx-term-inrow { display: flex; align-items: center; gap: 8px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.35); }
+.lx-term-ps { font: 700 13px ui-monospace, monospace; color: var(--v); white-space: nowrap; }
+.lx-term-in { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: #fff; font: 500 14px ui-monospace, monospace; }
+@media (max-width: 600px) {
+  .lx-term-card { max-height: 90vh; }
+  .lx-term-out { font-size: 12px; max-height: 46vh; padding: 12px; }
+  .lx-term-ps { font-size: 12px; }
+}
 </style>
+
+<script id="lx-flow-anim">
+(function () {
+  window.__lxOriginRect = null;
+  function captureOrigin(e) {
+    var el = e.target && e.target.closest && e.target.closest('button, a, .btn, .chip, .lx-big, .lx-tool-pill, .lx-tool-fab, #lxsetbtn, #kb, .card, .rli, [role="button"]');
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    if (r && r.width > 0 && r.height > 0) window.__lxOriginRect = r;
+  }
+  document.addEventListener('pointerdown', captureOrigin, true);
+  document.addEventListener('touchstart', captureOrigin, { capture: true, passive: true });
+  document.addEventListener('click', function (e) {
+    if (!window.__lxOriginRect) captureOrigin(e);
+  }, true);
+
+  function setDepth(on) {
+    document.documentElement.classList.toggle('lx-app-open', !!on);
+  }
+
+  function calcDelta(r, cr) {
+    var dx = 0, dy = 32, sx = 0.24, sy = 0.16;
+    if (r && r.width > 0 && cr && cr.width > 0) {
+      dx = (r.left + r.width / 2) - (cr.left + cr.width / 2);
+      dy = (r.top + r.height / 2) - (cr.top + cr.height / 2);
+      sx = Math.max(0.14, Math.min(0.88, r.width / cr.width));
+      sy = Math.max(0.14, Math.min(0.88, r.height / cr.height));
+    }
+    return { dx: dx, dy: dy, sx: sx, sy: sy };
+  }
+
+  window.lxFlowOpen = function (bgEl, cardEl, originRect) {
+    setDepth(true);
+    if (document.documentElement.classList.contains('no-anim')) return;
+    var r = originRect || window.__lxOriginRect;
+    if (bgEl) {
+      bgEl.animate([
+        { opacity: 0 },
+        { opacity: 1 }
+      ], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+    }
+    if (!cardEl) return;
+    var cr = cardEl.getBoundingClientRect();
+    var d = calcDelta(r, cr);
+    cardEl.animate([
+      {
+        opacity: 0,
+        transform: 'translate3d(' + d.dx + 'px,' + d.dy + 'px,0) scale(' + d.sx + ',' + d.sy + ')',
+        borderRadius: '48px'
+      },
+      {
+        opacity: 1,
+        transform: 'translate3d(' + (d.dx * 0.22) + 'px,' + (d.dy * 0.22) + 'px,0) scale(' + (0.68 + d.sx * 0.32) + ',' + (0.68 + d.sy * 0.32) + ')',
+        borderRadius: '32px',
+        offset: 0.38
+      },
+      {
+        opacity: 1,
+        transform: 'translate3d(0,0,0) scale(1)',
+        borderRadius: '26px'
+      }
+    ], { duration: 520, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
+  };
+
+  window.lxFlowClose = function (bgEl, cardEl, originRect, done) {
+    setDepth(false);
+    if (document.documentElement.classList.contains('no-anim') || !cardEl) {
+      if (bgEl) bgEl.remove();
+      if (done) done();
+      return;
+    }
+    var r = originRect || window.__lxOriginRect;
+    var cr = cardEl.getBoundingClientRect();
+    var d = calcDelta(r, cr);
+    if (bgEl) {
+      bgEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+    }
+    var anim = cardEl.animate([
+      { opacity: 1, transform: 'translate3d(0,0,0) scale(1)', borderRadius: '26px' },
+      { opacity: 0.85, transform: 'translate3d(' + (d.dx * 0.45) + 'px,' + (d.dy * 0.45) + 'px,0) scale(' + (0.45 + d.sx * 0.55) + ',' + (0.45 + d.sy * 0.55) + ')', borderRadius: '40px', offset: 0.55 },
+      { opacity: 0, transform: 'translate3d(' + d.dx + 'px,' + d.dy + 'px,0) scale(' + d.sx + ',' + d.sy + ')', borderRadius: '48px' }
+    ], { duration: 380, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    anim.onfinish = function () { if (bgEl) bgEl.remove(); if (done) done(); };
+  };
+
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      m.addedNodes.forEach(function (n) {
+        if (n.id === 'lxpubov' || n.id === 'pal' || n.id === 'lxkbdov') {
+          var card = n.querySelector('.glass, .pal, .kb, > div');
+          window.lxFlowOpen(n, card, window.__lxOriginRect);
+        }
+      });
+      m.removedNodes.forEach(function (n) {
+        if (n.id === 'lxpubov' || n.id === 'pal' || n.id === 'lxkbdov' || n.id === 'lxsetov') {
+          if (!document.querySelector('.lx-modal-bg, #lxpubov, #pal, #lxkbdov')) setDepth(false);
+        }
+      });
+    });
+  }).observe(document.body, { childList: true });
+
+  window.addEventListener('hashchange', function () {
+    if (document.documentElement.classList.contains('no-anim')) return;
+    var r = window.__lxOriginRect;
+    var app = document.getElementById('app');
+    if (!app || !r) return;
+    requestAnimationFrame(function () {
+      var target = app.firstElementChild;
+      if (!target) return;
+      var cr = target.getBoundingClientRect();
+      var d = calcDelta(r, cr);
+      target.animate([
+        { opacity: 0.25, transform: 'translate3d(' + (d.dx * 0.25) + 'px,' + (d.dy * 0.25) + 'px,0) scale(0.94)' },
+        { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
+      ], { duration: 480, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
+    });
+  });
+})();
+</script>
 
 <script id="lx-settings-ui">
 (function () {
@@ -3433,9 +3598,11 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
     applyPrefs();
   }
   applyPrefs();
+  window.lxSetTheme = function (th) { prefs.theme = th; savePrefs(); };
 
   function openSettings() {
     if (document.getElementById('lxsetov')) return;
+    var origRect = window.__lxOriginRect;
     var ov = document.createElement('div');
     ov.id = 'lxsetov'; ov.className = 'lx-modal-bg';
     var themes = [
@@ -3465,6 +3632,8 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
       '<button type="button" class="btn ghost sm" id="set-reset">Сбросить настройки</button>' +
       '<button type="button" class="btn sm" id="set-done" style="margin-left:auto">Готово</button></div></div>';
     document.body.appendChild(ov);
+    var cardEl = ov.querySelector('.lx-modal-card');
+    if (window.lxFlowOpen) window.lxFlowOpen(ov, cardEl, origRect);
 
     ov.querySelector('#set-perf').value = prefs.perf;
     ov.querySelector('#set-grid').value = prefs.grid || '';
@@ -3483,7 +3652,10 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
       prefs = Object.assign({}, defaults); savePrefs(); ov.remove(); openSettings();
       if (window.toast) toast('Настройки сброшены');
     };
-    var close = function () { ov.remove(); };
+    var close = function () {
+      if (window.lxFlowClose) window.lxFlowClose(ov, cardEl, origRect);
+      else ov.remove();
+    };
     ov.querySelector('#lxsetx').onclick = close;
     ov.querySelector('#set-done').onclick = close;
     ov.onclick = function (e) { if (e.target === ov) close(); };
@@ -3534,13 +3706,21 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 
   function showModal(id, inner) {
     var old = document.getElementById(id); if (old) old.remove();
+    var origRect = window.__lxOriginRect;
     var ov = document.createElement('div');
     ov.id = id; ov.className = 'lx-modal-bg';
     ov.innerHTML = '<div class="glass lx-modal-card">' + inner + '</div>';
-    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    var cardEl = ov.querySelector('.lx-modal-card');
+    var close = function () {
+      if (window.lxFlowClose) window.lxFlowClose(ov, cardEl, origRect);
+      else ov.remove();
+    };
+    ov.onclick = function (e) { if (e.target === ov) close(); };
     document.body.appendChild(ov);
+    if (window.lxFlowOpen) window.lxFlowOpen(ov, cardEl, origRect);
     var x = ov.querySelector('[data-close]');
-    if (x) x.onclick = function () { ov.remove(); };
+    if (x) x.onclick = close;
+    ov._closeFlow = close;
     return ov;
   }
 
@@ -3627,7 +3807,7 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
             }).join('') + '</div>' : '') +
           '</div>';
         }).join('');
-      ov.querySelector('[data-close]').onclick = function () { ov.remove(); };
+      ov.querySelector('[data-close]').onclick = ov._closeFlow;
       ov.querySelector('#add-col-btn').onclick = function () {
         var name = ov.querySelector('#new-col-name').value.trim();
         if (!name) return;
@@ -3661,6 +3841,1126 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
         navigator.clipboard && navigator.clipboard.writeText(url);
         if (window.toast) toast('Ссылка скопирована');
       };
+  }
+
+  // ==================== SMART BUILT-IN LOCAL AI (NO API KEYS!) ====================
+  var aiCtx = { lastProject: null, lastTopic: '', lastIdea: null };
+
+  function normRu(s) {
+    return String(s || '').toLowerCase()
+      .replace(/ё/g, 'е')
+      .replace(/[^a-zа-я0-9\s+#._-]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function levenshtein(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    var m = [], i, j;
+    for (i = 0; i <= b.length; i++) m[i] = [i];
+    for (j = 0; j <= a.length; j++) m[0][j] = j;
+    for (i = 1; i <= b.length; i++) {
+      for (j = 1; j <= a.length; j++) {
+        m[i][j] = b[i - 1] === a[j - 1] ? m[i - 1][j - 1] : Math.min(m[i - 1][j - 1] + 1, m[i][j - 1] + 1, m[i - 1][j] + 1);
+      }
+    }
+    return m[b.length][a.length];
+  }
+
+  function stemWord(w) {
+    if (w.length <= 3) return w;
+    return w.replace(/(ями|ами|ого|ему|ыми|ими|ость|ение|ание|ться|тся|ировать|ов|ев|ей|ам|ям|ах|ях|ой|ый|ий|ая|яя|ое|ее|ые|ие|у|ю|а|я|е|и|о|ь|s|es|ed|ing)$/i, '');
+  }
+
+  function expandSynonyms(tokens) {
+    var syn = {
+      'сайт': ['web', 'html', 'websites', 'лендинг', 'веб', 'страниц'],
+      'веб': ['web', 'html', 'websites', 'сайт'],
+      'игр': ['game', 'games', '3d', 'unity', 'rust', 'survival', 'аркада', 'шутер'],
+      'код': ['programming', 'js', 'python', 'py', 'script', 'бот', 'app'],
+      'прог': ['programming', 'code', 'app', 'script'],
+      'бот': ['bot', 'telegram', 'programming', 'ai'],
+      'диз': ['design', 'ui', 'ux', 'figma', 'art', 'график'],
+      'арт': ['design', 'art', '3d', 'иллюстр'],
+      'вид': ['video', 'motion', 'edit', 'монтаж', 'ролик'],
+      'фот': ['photo', 'photography', 'сним'],
+      'муз': ['audio', 'music', 'track', 'звук', 'трек'],
+      'ии': ['ai', 'нейро', 'neural', 'gpt', 'ml']
+    };
+    var out = tokens.slice();
+    tokens.forEach(function (t) {
+      Object.keys(syn).forEach(function (k) {
+        if (t.indexOf(k) === 0) out = out.concat(syn[k]);
+      });
+    });
+    return Array.from(new Set(out));
+  }
+
+  function aiGenerateDesc(title, fileName, variant) {
+    var rawTitle = (title || fileName || 'Новый проект').trim();
+    var low = normRu(rawTitle + ' ' + (fileName || ''));
+    var ext = ((fileName || '').split('.').pop() || '').toLowerCase();
+    var v = (variant || 0) % 3;
+    var cat = 'Other', tags = ['lumen', 'creative'], templates = [];
+
+    if (/игр|game|survival|rust|rpg|shooter|arcade|3d|unity|godot/.test(low)) {
+      cat = 'Games'; tags = ['game', 'interactive', 'gameplay', 'lumen'];
+      templates = [
+        'Динамичный игровой проект «' + rawTitle + '» с упором на атмосферу, отзывчивое управление и проработанную механику.',
+        '«' + rawTitle + '» — авторская игра в репозитории Lumen: тестируй геймплей, оставляй реакции и делись впечатлением.',
+        'Игровая сборка «' + rawTitle + '» с кастомной логикой и визуальными эффектами. Готова к запуску и оценке.'
+      ];
+    } else if (/кибер|cyber|neon|неон|sci|космос|future|ai|ии|нейро/.test(low)) {
+      cat = ext === 'html' ? 'Websites' : 'Design'; tags = ['cyberpunk', 'neon', 'futuristic', 'lumen'];
+      templates = [
+        'Футуристичный проект «' + rawTitle + '» в эстетике неона и киберпанка. Чистая визуальная подача и современные эффекты.',
+        '«' + rawTitle + '» — технологичный концепт с глубоким тёмным интерфейсом, плавными переходами и акцентом на детали.',
+        'Экспериментальная работа «' + rawTitle + '» на стыке дизайна и технологий будущего.'
+      ];
+    } else if (ext === 'html' || ext === 'htm' || /сайт|web|landing|ленд|портфол/.test(low)) {
+      cat = 'Websites'; tags = ['web', 'html', 'frontend', 'ui'];
+      templates = [
+        'Интерактивный веб-проект «' + rawTitle + '» — можно запустить прямо здесь в песочнице или изучить исходный код.',
+        'Адаптивный сайт «' + rawTitle + '» с плавной анимацией, чистой вёрсткой и современным UI.',
+        'Веб-приложение «' + rawTitle + '» без лишних зависимостей: открывай в один клик и тестируй интерфейс.'
+      ];
+    } else if (/py|js|ts|json|zip|rar|бот|script|скрипт|код|api/.test(low) || ['py','js','ts','zip','cpp','cs'].indexOf(ext) >= 0) {
+      cat = 'Programming'; tags = [ext || 'code', 'dev', 'source', 'tool'];
+      templates = [
+        'Программный модуль «' + rawTitle + '» с чистой архитектурой. Исходники доступны для просмотра и скачивания.',
+        'Инструмент разработки «' + rawTitle + '» — автоматизирует рутину и легко встраивается в рабочий процесс.',
+        'Авторский код-проект «' + rawTitle + '» (' + (ext ? ext.toUpperCase() : 'SRC') + '). Изучай реализацию и форкай идеи.'
+      ];
+    } else if (['mp4','webm','mov'].indexOf(ext) >= 0 || /монтаж|video|edit|клип|трейлер/.test(low)) {
+      cat = 'Video Editing'; tags = ['video', 'motion', 'edit', 'vfx'];
+      templates = [
+        'Видеоработа «' + rawTitle + '» с ритмичным монтажом, цветокоррекцией и динамичными переходами.',
+        'Motion-проект «' + rawTitle + '»: смотри прямо на странице и оценивай визуальный стиль.'
+      ];
+    } else if (['png','jpg','jpeg','webp','svg'].indexOf(ext) >= 0 || /дизайн|art|logo|лого|баннер|постер/.test(low)) {
+      cat = 'Design'; tags = ['design', 'visual', 'art', 'concept'];
+      templates = [
+        'Графический концепт «' + rawTitle + '» в высоком разрешении — проработанная композиция, свет и типографика.',
+        'Визуальная работа «' + rawTitle + '» для портфолио Lumen. Доступна к просмотру в оригинальном качестве.'
+      ];
+    } else {
+      templates = [
+        'Авторский проект «' + rawTitle + '» в репозитории Lumen — открыт для предпросмотра, реакций и скачивания.',
+        'Свежая публикация «' + rawTitle + '»: изучай материалы, ставь оценку от 1 до 5 и сохраняй в коллекции.',
+        'Творческая работа «' + rawTitle + '» — загляни внутрь, чтобы увидеть файлы и оставить комментарий.'
+      ];
+    }
+    return [templates[v % templates.length], cat, tags.join(', ')];
+  }
+
+  function safeMathEval(expr) {
+    var clean = expr.replace(/,/g, '.').replace(/(\d+(?:\.\d+)?)\s*%\s*от\s*(\d+(?:\.\d+)?)/gi, '($1/100*$2)');
+    var m = clean.match(/[0-9+\-*/().\s]+/g);
+    if (!m) return null;
+    var candidate = m.sort(function (a, b) { return b.length - a.length; })[0].trim();
+    if (!/[+\-*/]/.test(candidate) || candidate.length < 3) return null;
+    try {
+      var val = Function('"use strict";return (' + candidate + ')')();
+      if (typeof val === 'number' && isFinite(val)) return { expr: candidate, val: Math.round(val * 10000) / 10000 };
+    } catch (e) {}
+    return null;
+  }
+
+  function aiReply(query) {
+    var q = normRu(query);
+    var list = (window.S && S.projects) ? S.projects : [];
+    if (!q) return { text: 'Спрашивай что угодно: поиск по проектам, идеи для работ, помощь с кодом, улучшение текста, градиенты, математика или управление сайтом.', chips: [] };
+
+    if (/^(привет|хай|здрав|ку|йо|здаров|hello|hi|добрый)/.test(q)) {
+      var greets = [
+        'Здарова, джун. Я **Gemini** в режиме твоего сеньора. Что сегодня ломаем или чиним?',
+        'Привет! Жив-здоров, сижу в твоём браузере без единого API-ключа. Какая задача?'
+      ];
+      return { text: greets[Math.floor(Math.random() * greets.length)], chips: [{ label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }, { label: '🎲 Случайный', act: 'rand' }] };
+    }
+    if (/как дела|че как|как сам|как ты|как жизнь|как оно|че по чем|как настроение/.test(q)) {
+      var hows = [
+        'Дела отличные: прод не упал, хомяк накормлен, анимации крутятся в 60 FPS. У тебя как, джун?',
+        'Как у настоящего сеньора: пью виртуальный кофе, смотрю на твой код и жду, когда ты подключишь мне облачный ключ 🔑 или скачаешь нейросеть в Терминале. Сам как?',
+        'Лучше всех — ни одного бага в логах (пока ты не нажал F5). Над чем работаем?'
+      ];
+      return { text: hows[Math.floor(Math.random() * hows.length)], chips: [{ label: '📊 Статистика сайта', act: 'stat' }, { label: '❯_ Терминал', act: 'term' }] };
+    }
+    if (/что делаешь|чем занят|че делаешь/.test(q)) {
+      return { text: 'Индексирую твои проекты в Lumen и слежу, чтобы мобильное меню не уезжало за экран. Тебе чем помочь?', chips: [] };
+    }
+    if (/хорошо|отлично|норм|супер|кайф|заеб|топчик/.test(q) && q.split(' ').length <= 4) {
+      return { text: 'Вот и славно. Если надо найти работу, накидать код или затестить что-то в Терминале — я тут.', chips: [] };
+    }
+    if (/плохо|устал|груст|скучно|тупишь|тупой|дурак|лох/.test(q)) {
+      if (/туп|дурак|лох/.test(q)) {
+        return { text: 'Эй, полегче — я вообще-то работаю в голом браузере без API-ключей! Хочешь, чтобы я думал на уровне облачного Gemini — нажми 🔑 сверху и вставь бесплатный ключ Google AI Studio, либо скачай нейросеть в Терминале (`pull smollm`).', chips: [{ label: '❯_ Терминал', act: 'term' }] };
+      }
+      return { text: 'Бывает, джун. Отвлекись: запусти случайный проект из репозитория или попроси меня рассказать шутку.', chips: [{ label: '🎲 Случайный проект', act: 'rand' }, { label: '😂 Шутка', aiq: 'Расскажи шутку' }] };
+    }
+    if (/шутк|анекдот|пошути|рассмеши|прикол/.test(q)) {
+      var jokes = [
+        '— Почему программист не смог уснуть?\n— Потому что он искал баг в подушке, а оказалось, что это фича.',
+        'Джун: «У меня на локалке всё работает!»\nСеньор: «Отлично, значит сервер переезжает к тебе в рюкзак.»',
+        'Кэш браузера на телефоне — единственная вещь во Вселенной, которая живёт дольше, чем обещания «поправить за 5 минут».'
+      ];
+      return { text: jokes[Math.floor(Math.random() * jokes.length)], chips: [{ label: '😂 Ещё шутку', aiq: 'Расскажи шутку' }] };
+    }
+    if (/да или нет|выбери|помоги выбрать|орел или решка|подбрось монет/.test(q)) {
+      return { text: Math.random() > 0.5 ? '🪙 Монетка говорит: **ДА, делай!**' : '🪙 Монетка говорит: **НЕТ, не трогай пока работает.**', chips: [] };
+    }
+    if (/спасиб|красав|крут|молод/.test(q)) {
+      return { text: 'Да не за что, главное в прод без теста не пушь. Если что-то ещё надо — пиши.', chips: [] };
+    }
+    if (/хомяк|спасе|жив/.test(q)) {
+      return { text: 'Хомяк жив, здоров и официально назначен тимлидом Lumen 🐹✨', chips: [] };
+    }
+    if (/кто ты|что умеешь|помощь|help|команд/.test(q)) {
+      return {
+        text: 'Вот что я умею:\n• **Общаться и подсказывать** по вебу, GitHub, Supabase и кэшу\n• **Умный поиск** (понимаю опечатки и транслит): «найди раст», «покажи сайты»\n• **Идеи и код**: «придумай идею проекта», «напиши кнопку на css»\n• **Облачный или локальный мозг**: нажми 🔑 для ключа Gemini API или `pull smollm` в Терминале\n• **Управление**: «кибер тема», «открой терминал», «15% от 2500»',
+        chips: [{ label: '❯_ Открыть терминал', act: 'term' }]
+      };
+    }
+
+    // Tech & Web Q&A
+    if (/кэш|кеш|старая верси|не обновля/.test(q)) {
+      return { text: 'На телефоне браузер агрессивно кэширует `index.html`. Открывай ссылку с параметром `?v=16` (меняй цифру после обновления) или в режиме инкогнито.', chips: [] };
+    }
+    if (/supabase|супабейс|баз.*дан|хранилищ/.test(q)) {
+      return { text: 'Твой Lumen подключён к Supabase: файлы летят в public-бакет `Project`, а метаданные — в таблицу `project`. Проверить пинг до базы можно командой `ping` в Терминале.', chips: [{ label: '❯_ Терминал', act: 'term' }] };
+    }
+
+    // Context follow-ups
+    if (aiCtx.lastProject && /^(открой его|открой этот|перейди|покажи его)/.test(q)) {
+      var lp = aiCtx.lastProject;
+      setTimeout(function () { location.hash = '#p-' + lp.id; }, 200);
+      return { text: 'Открываю **' + lp.title + '**…', chips: [] };
+    }
+    if (aiCtx.lastProject && /поставь 5|оцени на 5|лайк/.test(q)) {
+      var lp2 = aiCtx.lastProject;
+      if (window.S) { S.rate = S.rate || {}; S.rate[lp2.id] = 5; try { localStorage.setItem('lumen2', JSON.stringify(S)); } catch (e) {} }
+      return { text: 'Поставил **5★** проекту **' + lp2.title + '**!', chips: [{ label: 'Открыть ' + lp2.title, hash: '#p-' + lp2.id }] };
+    }
+
+    // Knowledge Base (Lumen / GitHub / Supabase / Web)
+    if (/как (загрузить|опубликовать|добавить|залить)/.test(q)) {
+      return { text: 'Чтобы залить работу: нажми **«Опубликовать файл»** на главной, выбери файл, введи название (описание и теги я могу сгенерировать кнопкой ✨ прямо в форме) и жми опубликовать — файл сразу улетит в Supabase!', chips: [] };
+    }
+    if (/терминал|нейросет|локальн.*ии|скачать ии|smollm|qwen|ollama/.test(q)) {
+      return { text: 'Открой **❯_ Терминал** в меню `✦` и введи `pull smollm` — реальная нейросеть (90 МБ) скачается прямо в браузер. А если нужен мощный ИИ на ПК, введи в терминале `ollama`.', chips: [{ label: '❯_ Открыть терминал', act: 'term' }] };
+    }
+
+    // Idea generator
+    if (/иде|что сделать|что создать|вдохнов/.test(q)) {
+      var ideas = [
+        ['Neon Runner 2D', 'Games', 'Аркада на HTML5 Canvas: уворачивайся от лазерных барьеров под синтвейв, собирай энергосферы и бей рекорды.'],
+        ['Glass Weather HUD', 'Websites', 'Минималистичный виджет погоды с эффектом матового стекла iOS, анимацией дождя и прогнозом на неделю.'],
+        ['Pixel Synth Studio', 'Programming', 'Браузерный 8-битный синтезатор на Web Audio API: рисуй ноты в сетке и экспортируй мелодию.'],
+        ['Cyber Portfolio Card', 'Design', 'Интерактивная 3D-визитка с наклоном за курсором/гироскопом и переключением неоновых тем.']
+      ];
+      var pick = ideas[Math.floor(Math.random() * ideas.length)];
+      aiCtx.lastIdea = pick;
+      return {
+        text: '💡 **Идея: ' + pick[0] + '** (*' + pick[1] + '*)\n\n' + pick[2],
+        chips: [{ label: '🔄 Другая идея', aiq: 'Придумай другую идею' }, { label: '✨ Теги для неё', aiq: 'Придумай описание для ' + pick[0] }]
+      };
+    }
+
+    // Code snippet helper
+    if (/напиши.*код|кнопк|анимац.*css|пример.*html|сниппет/.test(q)) {
+      if (/кнопк/.test(q)) {
+        return { text: 'Вот стеклянная неоновая кнопка в стиле Lumen:\n`<button style="padding:12px 24px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(135deg,#7C5CFF,#4C8DFF);color:#fff;font-weight:600;cursor:pointer">Нажми меня</button>`', chips: [] };
+      }
+      return { text: 'Могу выдать готовый HTML/CSS/JS-сниппет — уточни, что именно нужно (например: «напиши кнопку на css» или «сгенерируй градиент»).', chips: [{ label: '🎨 Градиент', aiq: 'Сгенерируй градиент' }] };
+    }
+
+    // Text improver
+    if (/улучши|перепиши|исправь текст/.test(q)) {
+      var raw = query.replace(/улучши|перепиши|исправь|текст|описание|:/gi, '').trim();
+      if (raw.length > 3) {
+        var cap = raw.charAt(0).toUpperCase() + raw.slice(1);
+        return { text: '✨ Улучшенный вариант:\n\n«' + cap + ' — авторский проект с продуманной подачей и вниманием к деталям. Доступен для просмотра, оценки и скачивания в Lumen.»', chips: [] };
+      }
+    }
+
+    // UI & Theme Commands
+    if (/терминал/.test(q)) { setTimeout(openTerminal, 220); return { text: 'Открываю **Lumen Terminal**…', chips: [] }; }
+    if (/кибер|cyan|голуб/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('cyan'); return { text: 'Включил тему **Кибер** 🩵', chips: [] }; }
+    if (/закат|sunset|красн|оранж/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('sunset'); return { text: 'Переключил на тему **Закат** 🌅', chips: [] }; }
+    if (/моно|чб|сер/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('mono'); return { text: 'Включил минимализм **Моно** ⚪', chips: [] }; }
+    if (/класси|фиолет|lumen|обычн/.test(q) && /тем|цвет|включ|поставь|смен|верни/.test(q)) { if (window.lxSetTheme) lxSetTheme('classic'); return { text: 'Вернул фирменную тему **Lumen** 💜', chips: [] }; }
+    if (/настройк/.test(q)) { setTimeout(function () { if (window.lxOpenSettings) lxOpenSettings(); }, 250); return { text: 'Открываю настройки…', chips: [] }; }
+    if (/случайн|рандом|повез/.test(q)) { setTimeout(openRandom, 300); return { text: 'Выбираю случайный проект из репозитория… 🎲', chips: [] }; }
+    if (/сравни/.test(q)) { setTimeout(openCompare, 250); return { text: 'Открываю окно сравнения проектов… ⚖', chips: [] }; }
+    if (/коллекц/.test(q)) { setTimeout(function () { openCollections(null); }, 250); return { text: 'Открываю твои коллекции… 📁', chips: [] }; }
+
+    // Math
+    var mathRes = safeMathEval(query);
+    if (mathRes) return { text: '🧮 `' + mathRes.expr + '` = **' + mathRes.val + '**', chips: [] };
+
+    // Generators
+    if (/градиент|палитр|цвет/.test(q) && /придума|сгенер|дай|созда/.test(q)) {
+      var h1 = Math.floor(Math.random() * 360), h2 = (h1 + 45 + Math.floor(Math.random() * 60)) % 360;
+      var css = 'linear-gradient(135deg, hsl(' + h1 + ' 82% 58%), hsl(' + h2 + ' 78% 46%))';
+      return { text: 'Вот свежий CSS-градиент:\n`' + css + '`', swatch: css, chips: [{ label: '🎨 Ещё градиент', aiq: 'Сгенерируй градиент' }] };
+    }
+    if (/парол|uuid|ключ/.test(q) && /сгенер|придума|дай|созда/.test(q)) {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+      var pass = ''; for (var pi = 0; pi < 14; pi++) pass += chars[Math.floor(Math.random() * chars.length)];
+      return { text: '🔐 Надёжный пароль: `' + pass + '`', chips: [] };
+    }
+
+    // Stats
+    if (/статистик|аналитик|сколько|итог/.test(q)) {
+      var cats = {}; list.forEach(function (p) { cats[p.cat || 'Other'] = (cats[p.cat || 'Other'] || 0) + 1; });
+      var sortedCats = Object.entries(cats).sort(function (a, b) { return b[1] - a[1]; });
+      var rates = (window.S && S.rate) ? Object.values(S.rate).filter(Boolean) : [];
+      var avg = rates.length ? (rates.reduce(function (a, b) { return a + b; }, 0) / rates.length).toFixed(1) : 'нет';
+      var topLine = sortedCats.slice(0, 3).map(function (c) { return c[0] + ' (' + c[1] + ')'; }).join(', ');
+      return { text: '📊 Всего в базе: **' + list.length + '** проектов.\nСредняя оценка: **' + avg + '**.\nТоп разделы: ' + (topLine || 'пока пусто') + '.', chips: [{ label: 'Открыть графики', act: 'stat' }] };
+    }
+
+    // Description generator
+    if (/описан|придумай|сгенерируй|теги|оформи/.test(q)) {
+      var topic = q.replace(/придумай|сгенерируй|описание|теги|для|про|текст|еще|ещё|вариант|оформи/g, '').trim() || aiCtx.lastTopic || 'Новый проект';
+      aiCtx.lastTopic = topic;
+      var g = aiGenerateDesc(topic, '', Math.floor(Math.random() * 3));
+      return { text: '✨ Вариант для **«' + topic + '»** (раздел *' + g[1] + '*):\n\n' + g[0] + '\n\nТеги: `' + g[2] + '`', chips: [{ label: '🔄 Ещё вариант', aiq: 'Ещё вариант описания для ' + topic }] };
+    }
+
+    // Project Deep Analysis
+    if (/расскажи про|подробнее про|что за|разбери/.test(q)) {
+      var targetQ = q.replace(/расскажи про|подробнее про|что за|разбери|проект/g, '').trim();
+      var match = list.find(function (p) { return normRu(p.title).includes(targetQ) || targetQ.includes(normRu(p.title)); });
+      if (match) {
+        aiCtx.lastProject = match;
+        var rt = (window.S && S.rate && S.rate[match.id]) ? S.rate[match.id] + '★' : 'без оценки';
+        var cmts = (store.comments[match.id] || []).length;
+        return {
+          text: '📁 **' + match.title + '** (' + (match.cat || 'Other') + ', ' + (match.date || 'без даты') + ')\nОценка: **' + rt + '** · Комментариев: **' + cmts + '**\n\n' + (match.desc || 'Описание автор не добавил.'),
+          chips: [{ label: 'Открыть проект', hash: '#p-' + match.id }]
+        };
+      }
+    }
+
+    // Smart Fuzzy Search with Levenshtein + Synonyms
+    var stop = /^(найди|покажи|ищи|где|какие|есть|проекты|работы|хочу|посмотреть|мне|пожалуйста|дай|все|топ|лучшие)$/;
+    var rawTokens = q.split(/\s+/).filter(function (w) { return w && !stop.test(w); });
+    var tokens = expandSynonyms(rawTokens.map(stemWord));
+
+    var scored = list.map(function (p) {
+      var titleLow = normRu(p.title);
+      var hay = titleLow + ' ' + normRu(p.cat) + ' ' + normRu(p.desc) + ' ' + normRu((p.tags || []).join(' '));
+      var trMap = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ы':'y','э':'e','ю':'yu','я':'ya'};
+      var trTokens = rawTokens.map(function (t) { return t.replace(/[а-я]/g, function (c) { return trMap[c] || ''; }); });
+      var hayWords = hay.split(/[\s\-_.()]+/).filter(Boolean);
+      var score = 0;
+      rawTokens.concat(trTokens).forEach(function (rt) {
+        if (titleLow.includes(rt)) score += 7;
+        else if (hay.includes(rt)) score += 4;
+        else if (rt.length >= 4) {
+          var fuzzy = hayWords.some(function (hw) { return hw.length >= 4 && levenshtein(rt, hw) <= 2; });
+          if (fuzzy) score += 3;
+        }
+      });
+      tokens.forEach(function (tk) {
+        if (tk.length >= 2 && hay.includes(tk)) score += 2;
+      });
+      if (/рейтинг|лучш|топ/.test(q)) {
+        score += ((window.S && S.rate && S.rate[p.id]) ? S.rate[p.id] * 2 : 1);
+      }
+      return { p: p, score: score };
+    }).filter(function (x) { return rawTokens.length ? x.score > 0 : true; })
+      .sort(function (a, b) { return b.score - a.score; }).slice(0, 5);
+
+    if (scored.length) {
+      aiCtx.lastProject = scored[0].p;
+      return {
+        text: 'Нашёл **' + scored.length + '** подходящих вариантов:',
+        chips: scored.map(function (x) { return { label: x.p.title + ' · ' + (x.p.cat || 'Other'), hash: '#p-' + x.p.id }; })
+      };
+    }
+
+    return {
+      text: 'Я пока работаю в лёгком локальном режиме (без API-ключа), поэтому свободный болтологический вопрос «' + query + '» могу не понять дословно. Но я шарю в поиске по Lumen, коде, идеях и математике — а для полноценного диалога нажми 🔑 сверху или запусти `pull smollm` в Терминале.',
+      chips: [{ label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }, { label: '😂 Шутка', aiq: 'Расскажи шутку' }, { label: '❯_ Терминал', act: 'term' }]
+    };
+  }
+
+  function openAI() {
+    var hasNeural = !!window.__lxNeuralPipe;
+    var gKey = '';
+    try { gKey = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
+    var modeLabel = gKey ? '☁ Gemini Cloud' : (hasNeural ? '🧠 локальная нейросеть' : '⚡ локальный Senior');
+    var ov = showModal('lx-ai-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">' +
+        '<h2 style="font-size:22px;margin:0">✦ Gemini <small style="font-size:12px;color:var(--b)" id="ai-mode-lbl">' + modeLabel + '</small></h2>' +
+        '<div style="display:flex;gap:6px"><button type="button" class="chip" id="ai-key-btn" title="Подключить ключ Gemini API (опционально)">🔑</button><button class="chip" data-close>✕</button></div></div>' +
+      '<div class="ai-log" id="ai-log">' +
+        '<div class="ai-msg b">Здарова, джун. Я <b>Gemini</b> (твой сеньор). Сейчас работаю ' + (gKey ? 'через твой Gemini API ключ' : 'полностью локально без ключей') + '. Могу искать проекты, генерить идеи и код, считать и управлять Lumen.</div>' +
+      '</div>' +
+      '<div class="ai-chips" style="margin-bottom:10px">' +
+        '<button type="button" class="chip" data-aiq="Придумай идею проекта">💡 Идея</button>' +
+        '<button type="button" class="chip" data-aiq="Лучшие проекты">Топ проекты</button>' +
+        '<button type="button" class="chip" data-aiq="Статистика">Статистика</button>' +
+        '<button type="button" class="chip" data-aiq="Сгенерируй градиент">Градиент</button>' +
+      '</div>' +
+      '<form id="ai-form" style="display:flex;gap:8px">' +
+        '<input class="in-t" id="ai-in" placeholder="Спроси что-нибудь…" style="flex:1" autocomplete="off" required>' +
+        '<button class="btn sm" type="submit">→</button>' +
+      '</form>');
+    var log = ov.querySelector('#ai-log'), inp = ov.querySelector('#ai-in');
+    function renderMd(t) {
+      return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+    }
+    async function send(text) {
+      var uDiv = document.createElement('div'); uDiv.className = 'ai-msg u'; uDiv.textContent = text;
+      log.appendChild(uDiv);
+      var typing = document.createElement('div'); typing.className = 'ai-msg b'; typing.style.opacity = '0.65'; typing.textContent = 'Думаю…';
+      log.appendChild(typing);
+      log.scrollTop = log.scrollHeight;
+
+      var res;
+      var savedKey = '';
+      try { savedKey = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
+      if (savedKey) {
+        try {
+          var apiResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(savedKey), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: 'Ты Gemini в образе саркастичного, но полезного Senior-разработчика, общаешься на русском с Junior-разработчиком внутри сайта Lumen.' }] },
+              contents: [{ role: 'user', parts: [{ text: text }] }]
+            })
+          }).then(function (r) { return r.json(); });
+          var cloudTxt = apiResp && apiResp.candidates && apiResp.candidates[0] && apiResp.candidates[0].content && apiResp.candidates[0].content.parts && apiResp.candidates[0].content.parts[0] && apiResp.candidates[0].content.parts[0].text;
+          if (cloudTxt) res = { text: cloudTxt, chips: [] };
+          else if (apiResp && apiResp.error) res = { text: 'Ошибка Gemini API: ' + apiResp.error.message + ' (переключаюсь на локальный движок).', chips: [] };
+        } catch (e) {}
+      }
+      if (!res && window.__lxNeuralPipe && !/^(привет|статистик|лучш|найди|открой|тема|терминал|градиент)/.test(normRu(text))) {
+        try {
+          var nOut = await window.__lxNeuralPipe([{ role: 'user', content: text }], { max_new_tokens: 140, temperature: 0.7 });
+          var gen = nOut && nOut[0] && nOut[0].generated_text;
+          var ans = Array.isArray(gen) ? (gen[gen.length - 1].content || '') : String(gen || '');
+          if (ans.trim()) res = { text: '🧠 ' + ans.trim(), chips: [] };
+        } catch (e) {}
+      }
+      if (!res) {
+        await new Promise(function (r) { setTimeout(r, 220); });
+        res = aiReply(text);
+      }
+      typing.remove();
+
+      var bDiv = document.createElement('div'); bDiv.className = 'ai-msg b';
+      var sw = res.swatch ? '<div style="height:36px;border-radius:10px;margin-top:8px;background:' + res.swatch + ';border:1px solid rgba(255,255,255,.2)"></div>' : '';
+      var ch = (res.chips && res.chips.length) ? '<div class="ai-chips">' + res.chips.map(function (c) {
+        if (c.hash) return '<a class="chip" href="' + c.hash + '">' + esc(c.label) + '</a>';
+        if (c.aiq) return '<button type="button" class="chip" data-aiq="' + esc(c.aiq) + '">' + esc(c.label) + '</button>';
+        return '<button type="button" class="chip" data-act="' + esc(c.act) + '">' + esc(c.label) + '</button>';
+      }).join('') + '</div>' : '';
+      bDiv.innerHTML = renderMd(res.text) + sw + ch;
+      bDiv.querySelectorAll('a').forEach(function (a) { a.onclick = ov._closeFlow; });
+      bDiv.querySelectorAll('[data-aiq]').forEach(function (b) { b.onclick = function () { send(b.dataset.aiq); }; });
+      bDiv.querySelectorAll('[data-act]').forEach(function (b) {
+        b.onclick = function () {
+          ov._closeFlow();
+          if (b.dataset.act === 'rand') setTimeout(openRandom, 250);
+          if (b.dataset.act === 'stat') setTimeout(openAnalytics, 250);
+          if (b.dataset.act === 'term') setTimeout(openTerminal, 250);
+        };
+      });
+      log.appendChild(bDiv);
+      log.scrollTop = log.scrollHeight;
+    }
+    var keyBtn = ov.querySelector('#ai-key-btn');
+    if (keyBtn) keyBtn.onclick = function () {
+      var cur = ''; try { cur = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
+      var nk = prompt('Вставь бесплатный ключ Google AI Studio (Gemini API) для облачного режима или оставь пустым для локального:', cur);
+      if (nk === null) return;
+      try { if (nk.trim()) localStorage.setItem('lumen_gemini_key', nk.trim()); else localStorage.removeItem('lumen_gemini_key'); } catch (e) {}
+      var lbl = ov.querySelector('#ai-mode-lbl');
+      if (lbl) lbl.textContent = nk.trim() ? '☁ Gemini Cloud' : (window.__lxNeuralPipe ? '🧠 локальная нейросеть' : '⚡ локальный Senior');
+      if (window.toast) toast(nk.trim() ? 'Ключ Gemini сохранён в браузере' : 'Включён локальный режим');
+    };
+    ov.querySelectorAll('[data-aiq]').forEach(function (b) { b.onclick = function () { send(b.dataset.aiq); }; });
+    ov.querySelector('#ai-form').onsubmit = function (e) {
+      e.preventDefault();
+      var v = inp.value.trim(); if (!v) return;
+      inp.value = ''; send(v);
+    };
+  }
+
+  var _fillVariant = 0;
+  new MutationObserver(function () {
+    var form = document.getElementById('pubf');
+    if (!form || form.querySelector('#lx-ai-fill')) return;
+    var descArea = form.querySelector('textarea[name=description]');
+    if (!descArea) return;
+    var aiBtn = document.createElement('button');
+    aiBtn.id = 'lx-ai-fill'; aiBtn.type = 'button'; aiBtn.className = 'chip';
+    aiBtn.style.marginBottom = '10px';
+    aiBtn.textContent = '✨ Сгенерировать описание и теги (ИИ)';
+    aiBtn.onclick = function () {
+      var fin = document.getElementById('pubfile');
+      var fn = (fin && fin.files && fin.files[0]) ? fin.files[0].name : '';
+      var g = aiGenerateDesc(form.title.value, fn, _fillVariant++);
+      descArea.value = g[0];
+      if (form.category) form.category.value = g[1];
+      if (form.tags) form.tags.value = g[2];
+      if (window.toast) toast('ИИ обновил описание и теги');
+    };
+    descArea.parentElement.insertAdjacentElement('afterend', aiBtn);
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // ==================== LUMEN TERMINAL + LOCAL NEURAL AI DOWNLOADER ====================
+  var neuralPipe = null;
+  var neuralModelName = '';
+  var termHistory = [];
+  var termHistIdx = -1;
+
+  var LOCAL_MODELS = {
+    smollm: { id: 'HuggingFaceTB/SmolLM2-135M-Instruct', label: 'SmolLM2 135M (~90 MB, быстрая для телефонов)' },
+    qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Qwen2.5 0.5B (~350 MB, умная + русский язык)' }
+  };
+
+  async function loadLocalNeuralAI(key, logFn) {
+    var m = LOCAL_MODELS[key] || LOCAL_MODELS.smollm;
+    logFn('Инициализация WebAssembly / WebGPU движка (@huggingface/transformers)…', 'info');
+    logFn('Модель: ' + m.id, 'dim');
+    try {
+      var mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');
+      if (mod.env) mod.env.allowLocalModels = false;
+      var lastPct = -1;
+      neuralPipe = await mod.pipeline('text-generation', m.id, {
+        dtype: 'q4',
+        progress_callback: function (p) {
+          if (p && p.status === 'progress' && p.total) {
+            var pct = Math.round((p.loaded / p.total) * 100);
+            if (pct !== lastPct && (pct % 10 === 0 || pct === 100)) {
+              lastPct = pct;
+              var bars = Math.round(pct / 10);
+              var barStr = '[' + '█'.repeat(bars) + '░'.repeat(10 - bars) + '] ' + pct + '%';
+              logFn('Скачивание ' + (p.file || 'weights') + ' ' + barStr, 'dim');
+            }
+          }
+        }
+      });
+      neuralModelName = m.id;
+      window.__lxNeuralPipe = neuralPipe;
+      logFn('✓ Локальная нейросеть ' + m.id + ' загружена в браузер! Напиши: ai <вопрос>', 'ok');
+    } catch (e) {
+      logFn('✕ Не удалось загрузить модель в браузер: ' + (e && e.message ? e.message : e), 'err');
+      logFn('Совет: на телефоне может не хватать RAM для ONNX. Используй команду "ollama" для ПК или встроенный "ai <вопрос>".', 'info');
+    }
+  }
+
+  // Persistent Virtual Filesystem for Lumen Terminal (/home/lumen + /projects)
+  var VFS_KEY = 'lumen_vfs_v1';
+  var vfs = { dirs: ['/home', '/home/lumen', '/projects'], files: {
+    '/home/lumen/readme.txt': 'Добро пожаловать в Lumen OS Terminal v4.0!\nЭто твоя реальная файловая система (сохраняется в браузере).\nПопробуй: nano app.html -> run app.html -> publish app.html',
+    '/home/lumen/hello.js': 'const name = "Lumen";\nconsole.log("Привет из настоящего JS-движка,", name);\nconsole.log("2 ** 10 =", 2 ** 10);'
+  }};
+  try {
+    var savedVfs = JSON.parse(localStorage.getItem(VFS_KEY) || 'null');
+    if (savedVfs && savedVfs.files) vfs = savedVfs;
+  } catch (e) {}
+  function saveVfs() { try { localStorage.setItem(VFS_KEY, JSON.stringify(vfs)); } catch (e) {} }
+
+  var pyodideInstance = null;
+  var termEnv = { USER: 'lumen', HOME: '/home/lumen', SHELL: '/bin/lsh', TERM: 'xterm-256color' };
+
+  function openTerminal() {
+    var cwdPath = '/home/lumen';
+    var cwdProject = null;
+    var bootTime = Date.now();
+
+    var ov = showModal('lx-term-ov',
+      '<div class="lx-term-hd">' +
+        '<div class="lx-term-dots"><i style="background:#ff5f56"></i><i style="background:#ffbd2e"></i><i style="background:#27c93f"></i></div>' +
+        '<div class="lx-term-title" id="lx-term-st">lumen@os:' + cwdPath + '</div>' +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+          '<button type="button" class="chip" id="lx-term-fs" title="На весь экран">⛶</button>' +
+          '<button type="button" class="chip" id="lx-term-cp" title="Копировать лог">Копия</button>' +
+          '<button type="button" class="chip" data-close>✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lx-term-out" id="lx-term-out">' +
+        '<div class="lx-term-line info">Lumen OS Terminal v4.0 — полноценная консоль (VFS + Supabase + JS/Python + Local AI).</div>' +
+        '<div class="lx-term-line dim">Попробуй: <b>ls</b>, <b>cd /projects</b>, <b>nano test.js</b>, <b>node test.js</b>, <b>py print(2+2)</b>, <b>curl</b>, <b>help</b>.</div>' +
+      '</div>' +
+      '<div class="lx-term-qbar">' +
+        '<button type="button" class="lx-term-q" data-tcmd="ls">ls</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="cd /projects">cd /projects</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="cd ~">cd ~</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="node hello.js">node hello.js</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="nano note.txt">nano</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="pull smollm">pull smollm</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="neofetch">neofetch</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="fs">⛶ экран</button>' +
+        '<button type="button" class="lx-term-q" data-tcmd="clear">clear</button>' +
+      '</div>' +
+      '<form class="lx-term-inrow" id="lx-term-form">' +
+        '<span class="lx-term-ps" id="lx-term-ps">~/ ❯</span>' +
+        '<input class="lx-term-in" id="lx-term-in" placeholder="Команда (поддержка &&, | grep, > файл, Tab)…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">' +
+        '<button type="submit" class="chip">↵</button>' +
+      '</form>');
+    var card = ov.querySelector('.lx-modal-card');
+    card.classList.add('lx-term-card');
+    var out = ov.querySelector('#lx-term-out');
+    var inp = ov.querySelector('#lx-term-in');
+    var stEl = ov.querySelector('#lx-term-st');
+    var psEl = ov.querySelector('#lx-term-ps');
+    var fsBtn = ov.querySelector('#lx-term-fs');
+
+    function normPath(p) {
+      if (!p || p === '~') return '/home/lumen';
+      if (p.startsWith('~/')) p = '/home/lumen/' + p.slice(2);
+      if (!p.startsWith('/')) p = (cwdPath === '/' ? '' : cwdPath) + '/' + p;
+      var parts = p.split('/').filter(Boolean), stack = [];
+      parts.forEach(function (seg) {
+        if (seg === '.') return;
+        if (seg === '..') stack.pop();
+        else stack.push(seg);
+      });
+      return '/' + stack.join('/');
+    }
+
+    function updatePrompt() {
+      var short = cwdProject ? ('/projects/' + cwdProject.title.slice(0, 14)) : cwdPath.replace('/home/lumen', '~');
+      psEl.textContent = short + ' ❯';
+      if (stEl) stEl.textContent = 'lumen@os:' + (cwdProject ? '/projects/' + cwdProject.title : cwdPath) + ' · ' + (neuralPipe ? 'AI: neural' : 'AI: local');
+    }
+
+    function toggleFS() {
+      var on = !card.classList.contains('full');
+      card.classList.toggle('full', on);
+      ov.classList.toggle('term-full', on);
+      fsBtn.textContent = on ? '🗗' : '⛶';
+      out.scrollTop = out.scrollHeight;
+    }
+    fsBtn.onclick = toggleFS;
+
+    function log(txt, cls, buf) {
+      if (buf) { buf.push(txt); return; }
+      var d = document.createElement('div');
+      d.className = 'lx-term-line' + (cls ? ' ' + cls : '');
+      d.textContent = txt;
+      out.appendChild(d);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function logHtml(html, cls) {
+      var d = document.createElement('div');
+      d.className = 'lx-term-line' + (cls ? ' ' + cls : '');
+      d.innerHTML = html;
+      out.appendChild(d);
+      out.scrollTop = out.scrollHeight;
+    }
+
+    function findProj(q) {
+      var list = (window.S && S.projects) ? S.projects : [];
+      if (!q) return cwdProject;
+      if (/^\d+$/.test(q)) {
+        var idx = parseInt(q, 10) - 1;
+        if (list[idx]) return list[idx];
+      }
+      var low = q.toLowerCase();
+      return list.find(function (p) { return p.id === q || (p.title || '').toLowerCase() === low; }) ||
+             list.find(function (p) { return (p.title || '').toLowerCase().includes(low); });
+    }
+
+    async function resolveFiles(p) {
+      if (!p) return [];
+      var files = [];
+      if (window.LX && LX.api && (p.srv || String(p.id).startsWith('sb-'))) {
+        try {
+          var r = await LX.api('GET', '/projects/' + p.id);
+          var pr = r.project || r;
+          files = (pr.attachments || []).map(function (a) {
+            return { name: a.name, size: a.size || 0, url: LX.fileUrl(a.id), dl: LX.fileUrl(a.id, true), kind: a.kind || '' };
+          });
+        } catch (e) {}
+      }
+      if (!files.length && Array.isArray(p.media)) {
+        files = p.media.map(function (m, i) {
+          return { name: m.name || ('file_' + (i + 1)), size: m.size || 0, url: m.url || m.src || '', dl: m.url || m.src || '', kind: m.type || '' };
+        });
+      }
+      return files;
+    }
+
+    function pickFile(files, arg) {
+      if (!files.length) return null;
+      if (!arg) return files[0];
+      if (/^\d+$/.test(arg)) return files[parseInt(arg, 10) - 1] || files[0];
+      var low = arg.toLowerCase();
+      return files.find(function (f) { return (f.name || '').toLowerCase().includes(low); }) || files[0];
+    }
+
+    function openNano(filePath) {
+      var existing = vfs.files[filePath] || '';
+      var wrap = document.createElement('div');
+      wrap.style.cssText = 'position:absolute;inset:0;z-index:10;background:#0a0b11;display:flex;flex-direction:column;padding:12px;';
+      wrap.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px">' +
+          '<b style="font:600 13px ui-monospace,monospace;color:#c4b5fd">nano — ' + esc(filePath) + '</b>' +
+          '<div style="display:flex;gap:6px">' +
+            '<button type="button" class="btn sm" id="nano-save">Сохранить</button>' +
+            '<button type="button" class="chip" id="nano-exit">Выход</button>' +
+          '</div>' +
+        '</div>' +
+        '<textarea id="nano-ta" style="flex:1;width:100%;background:#11131d;color:#e5e7eb;border:1px solid rgba(124,92,255,.35);border-radius:12px;padding:12px;font:400 13px/1.5 ui-monospace,monospace;resize:none;outline:none" spellcheck="false"></textarea>';
+      card.style.position = 'relative';
+      card.appendChild(wrap);
+      var ta = wrap.querySelector('#nano-ta');
+      ta.value = existing;
+      ta.focus();
+      wrap.querySelector('#nano-save').onclick = function () {
+        vfs.files[filePath] = ta.value;
+        saveVfs();
+        wrap.remove();
+        log('Файл сохранён: ' + filePath + ' (' + ta.value.length + ' байт) ✓', 'ok');
+      };
+      wrap.querySelector('#nano-exit').onclick = function () { wrap.remove(); };
+    }
+
+    async function execSingle(cmd, pipeIn, buf) {
+      var parts = cmd.trim().split(/\s+/);
+      var base = (parts[0] || '').toLowerCase();
+      var arg = cmd.trim().slice(parts[0].length).trim();
+
+      if (base === 'clear' || base === 'cls') { out.innerHTML = ''; return; }
+      if (base === 'fs' || base === 'fullscreen') { toggleFS(); return; }
+      if (base === 'exit') { ov._closeFlow(); return; }
+      if (base === 'pwd') { log(cwdProject ? '/projects/' + cwdProject.title : cwdPath, '', buf); return; }
+      if (base === 'date') { log(new Date().toString(), '', buf); return; }
+      if (base === 'uname') { log('LumenOS 4.0 Browser-x64 (WebAssembly/JS) ' + navigator.platform, '', buf); return; }
+      if (base === 'uptime') { log('up ' + Math.round((Date.now() - bootTime) / 1000) + ' sec', '', buf); return; }
+      if (base === 'env') { Object.keys(termEnv).forEach(function (k) { log(k + '=' + termEnv[k], '', buf); }); return; }
+      if (base === 'export' && arg.includes('=')) {
+        var eq = arg.indexOf('=');
+        termEnv[arg.slice(0, eq).trim()] = arg.slice(eq + 1).trim();
+        log('OK', 'ok', buf); return;
+      }
+      if (base === 'history') { termHistory.slice(0, 25).forEach(function (h, i) { log((i + 1) + '  ' + h, 'dim', buf); }); return; }
+
+      if (base === 'help') {
+        log('Файловая система (сохраняется локально) + /projects (Люмен/Supabase):', 'info', buf);
+        log('  pwd / ls / cd <путь|проект|..> / mkdir <dir> / touch <file> / rm <file>', '', buf);
+        log('  nano <file>         — встроенный редактор кода и текста', '', buf);
+        log('  cat <file>          — прочитать локальный или Supabase-файл', '', buf);
+        log('  echo <txt> > <file> — записать в файл (поддержка &&, | grep)', '', buf);
+        log('  files [проект] / dl [файл] / run [файл.html|проект] / publish <файл>', '', buf);
+        log('Исполнение кода, сеть и ИИ:', 'info', buf);
+        log('  node <файл.js|код>  — выполнить настоящий JavaScript в консоли', '', buf);
+        log('  py <файл.py|код>    — выполнить настоящий Python (загрузит Pyodide WASM)', '', buf);
+        log('  curl <url>          — сделать реальный HTTP GET-запрос', '', buf);
+        log('  models / pull smollm / pull qwen / ollama / ai <вопрос>', '', buf);
+        log('  fs (⛶) / ping / neofetch / rate <1-5> / grep <слово> / backup / clear', '', buf);
+        return;
+      }
+
+      if (base === 'echo') {
+        log(arg.replace(/^["']|["']$/g, ''), '', buf);
+        return;
+      }
+
+      if (base === 'mkdir') {
+        if (!arg) { log('Использование: mkdir <папка>', 'err', buf); return; }
+        var np = normPath(arg);
+        if (vfs.dirs.indexOf(np) < 0) vfs.dirs.push(np);
+        saveVfs();
+        log('Создана папка ' + np + ' ✓', 'ok', buf); return;
+      }
+
+      if (base === 'touch') {
+        if (!arg) { log('Использование: touch <файл>', 'err', buf); return; }
+        var tf = normPath(arg);
+        if (!(tf in vfs.files)) vfs.files[tf] = '';
+        saveVfs();
+        log('Создан файл ' + tf + ' ✓', 'ok', buf); return;
+      }
+
+      if (base === 'rm') {
+        if (!arg) { log('Использование: rm <файл>', 'err', buf); return; }
+        var rf = normPath(arg);
+        if (rf in vfs.files) { delete vfs.files[rf]; saveVfs(); log('Удалён ' + rf, 'ok', buf); }
+        else log('Файл не найден в VFS: ' + rf, 'err', buf);
+        return;
+      }
+
+      if (base === 'nano' || base === 'edit') {
+        if (!arg) { log('Использование: nano <имя_файла>', 'err', buf); return; }
+        openNano(normPath(arg));
+        return;
+      }
+
+      if (base === 'cd') {
+        if (!arg || arg === '~') { cwdProject = null; cwdPath = '/home/lumen'; updatePrompt(); return; }
+        if (arg === '..') {
+          if (cwdProject) { cwdProject = null; cwdPath = '/projects'; }
+          else cwdPath = normPath(cwdPath + '/..');
+          updatePrompt(); return;
+        }
+        if (arg === '/projects' || (cwdPath === '/' && arg === 'projects')) {
+          cwdProject = null; cwdPath = '/projects'; updatePrompt(); return;
+        }
+        var maybeDir = normPath(arg);
+        if (vfs.dirs.indexOf(maybeDir) >= 0) {
+          cwdProject = null; cwdPath = maybeDir; updatePrompt(); return;
+        }
+        var target = findProj(arg);
+        if (target) {
+          cwdProject = target; cwdPath = '/projects'; updatePrompt();
+          var fl = await resolveFiles(target);
+          log('Вошёл в проект "' + target.title + '" (' + fl.length + ' файл.)', 'ok', buf);
+          return;
+        }
+        log('Путь или проект не найден: ' + arg, 'err', buf); return;
+      }
+
+      if (base === 'ls' || base === 'dir' || base === 'projects') {
+        if (cwdProject && !arg) {
+          var fls = await resolveFiles(cwdProject);
+          if (!fls.length) { log('Файлов в проекте нет.', 'dim', buf); return; }
+          fls.forEach(function (f, i) { log('[' + (i + 1) + '] ' + f.name + (f.size ? ' (' + Math.round(f.size / 1024) + ' KB)' : ''), 'info', buf); });
+          return;
+        }
+        if (cwdPath === '/projects' || base === 'projects' || arg === '/projects') {
+          var list = (window.S && S.projects) ? S.projects : [];
+          if (!list.length) { log('Проектов пока нет.', 'dim', buf); return; }
+          list.slice(0, 30).forEach(function (p, i) {
+            var rt = (S.rate && S.rate[p.id]) ? ' ★' + S.rate[p.id] : '';
+            log((i + 1) + '. [' + (p.cat || 'Other') + '] ' + p.title + rt, '', buf);
+          });
+          return;
+        }
+        var cur = arg ? normPath(arg) : cwdPath;
+        var prefix = cur === '/' ? '/' : cur + '/';
+        var subDirs = vfs.dirs.filter(function (d) { return d !== cur && d.startsWith(prefix) && !d.slice(prefix.length).includes('/'); });
+        var subFiles = Object.keys(vfs.files).filter(function (f) { return f.startsWith(prefix) && !f.slice(prefix.length).includes('/'); });
+        if (cur === '/') subDirs.push('/projects');
+        subDirs.forEach(function (d) { log('📁 ' + d.slice(prefix.length) + '/', 'info', buf); });
+        subFiles.forEach(function (f) { log('📄 ' + f.slice(prefix.length) + ' (' + vfs.files[f].length + ' B)', '', buf); });
+        if (!subDirs.length && !subFiles.length) log('(пусто)', 'dim', buf);
+        return;
+      }
+
+      if (base === 'cat' || base === 'head') {
+        var vf = normPath(arg);
+        if (!cwdProject && (vf in vfs.files)) {
+          vfs.files[vf].split('\n').forEach(function (ln, idx) { log(String(idx + 1).padStart(3, ' ') + ' | ' + ln, '', buf); });
+          return;
+        }
+        var cp = cwdProject || findProj(arg);
+        if (!cp) { log('Файл или проект не найден.', 'err', buf); return; }
+        var fl3 = await resolveFiles(cp);
+        var fObj = pickFile(fl3, cwdProject ? arg : '');
+        if (!fObj || !fObj.url) { log('Файл не найден.', 'err', buf); return; }
+        if (/\.(png|jpe?g|gif|webp|mp4|mp3|zip|exe|bin)$/i.test(fObj.name)) {
+          log('Файл "' + fObj.name + '" бинарный — используй "dl ' + fObj.name + '".', 'info', buf); return;
+        }
+        try {
+          var txt = await fetch(fObj.url).then(function (r) { return r.text(); });
+          txt.slice(0, 12000).split('\n').slice(0, 80).forEach(function (ln, idx) {
+            log(String(idx + 1).padStart(3, ' ') + ' | ' + ln, '', buf);
+          });
+        } catch (e) { log('Ошибка чтения: ' + e.message, 'err', buf); }
+        return;
+      }
+
+      if (base === 'node' || base === 'js') {
+        if (!arg) { log('Использование: node <файл.js | js-код>', 'err', buf); return; }
+        var codeStr = arg;
+        var jf = normPath(arg);
+        if (jf in vfs.files) codeStr = vfs.files[jf];
+        var capLogs = [];
+        var fakeConsole = {
+          log: function () { capLogs.push([].slice.call(arguments).join(' ')); },
+          error: function () { capLogs.push('ERR: ' + [].slice.call(arguments).join(' ')); },
+          warn: function () { capLogs.push('WARN: ' + [].slice.call(arguments).join(' ')); }
+        };
+        try {
+          var ret = Function('console', '"use strict";\n' + codeStr)(fakeConsole);
+          capLogs.forEach(function (l) { log(l, 'ok', buf); });
+          if (ret !== undefined) log('↳ ' + JSON.stringify(ret), 'info', buf);
+        } catch (e) {
+          log('JS Error: ' + e.message, 'err', buf);
+        }
+        return;
+      }
+
+      if (base === 'py' || base === 'python') {
+        if (!arg) { log('Использование: py <код | файл.py>', 'err', buf); return; }
+        var pyCode = arg;
+        var pf = normPath(arg);
+        if (pf in vfs.files) pyCode = vfs.files[pf];
+        if (!pyodideInstance) {
+          log('Загружаю настоящий Python (Pyodide WebAssembly)…', 'info');
+          try {
+            await new Promise(function (res, rej) {
+              var s = document.createElement('script');
+              s.src = 'https://cdn.jsdelivr.net/pyodide/v0.25.1/full/pyodide.js';
+              s.onload = res; s.onerror = rej; document.head.appendChild(s);
+            });
+            pyodideInstance = await window.loadPyodide({ stdout: function (t) { log(t, 'ok', buf); }, stderr: function (t) { log(t, 'err', buf); } });
+            log('Python 3.11 готов ✓', 'ok');
+          } catch (e) { log('Не удалось загрузить Pyodide: ' + e.message, 'err', buf); return; }
+        }
+        try {
+          var pOut = await pyodideInstance.runPythonAsync(pyCode);
+          if (pOut !== undefined && pOut !== null) log(String(pOut), 'ok', buf);
+        } catch (e) { log('Python Error: ' + e.message, 'err', buf); }
+        return;
+      }
+
+      if (base === 'curl' || base === 'fetch') {
+        if (!arg) { log('Использование: curl <url>', 'err', buf); return; }
+        log('GET ' + arg + '…', 'dim', buf);
+        try {
+          var resp = await fetch(arg);
+          var body = await resp.text();
+          log('HTTP ' + resp.status + ' ' + resp.statusText, resp.ok ? 'ok' : 'err', buf);
+          body.slice(0, 2000).split('\n').slice(0, 30).forEach(function (l) { log(l, '', buf); });
+        } catch (e) { log('Fetch error (CORS или сеть): ' + e.message, 'err', buf); }
+        return;
+      }
+
+      if (base === 'publish') {
+        var pubPath = normPath(arg);
+        if (!(pubPath in vfs.files)) { log('Файл не найден в VFS: ' + pubPath, 'err', buf); return; }
+        var fname = pubPath.split('/').pop();
+        var fBlob = new File([vfs.files[pubPath]], fname, { type: 'text/plain' });
+        if (window.LX && LX.localUpload) {
+          log('Публикую ' + fname + ' в Supabase…', 'info');
+          try {
+            await LX.localUpload({ file: fBlob });
+            await LX.api('PATCH', '/projects/new', { title: fname, description: 'Опубликовано из Lumen Terminal', status: 'published' });
+            log('Опубликовано в Lumen ✓', 'ok');
+          } catch (e) { log('Ошибка публикации: ' + e.message, 'err'); }
+        }
+        return;
+      }
+
+      if (base === 'files') {
+        var fp = findProj(arg);
+        if (!fp) { log('Укажи проект: files <имя|номер>', 'err', buf); return; }
+        var fl2 = await resolveFiles(fp);
+        if (!fl2.length) { log('Файлов не найдено.', 'dim', buf); return; }
+        fl2.forEach(function (f, i) {
+          if (buf) buf.push(f.name);
+          else logHtml('  [' + (i + 1) + '] <b>' + esc(f.name) + '</b> — <a href="' + esc(f.url) + '" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">открыть</a> · <a href="' + esc(f.dl) + '" download="' + esc(f.name) + '" style="color:#4ade80;text-decoration:underline">скачать</a>');
+        });
+        return;
+      }
+
+      if (base === 'dl' || base === 'download') {
+        var vfDl = normPath(arg);
+        if (vfDl in vfs.files) {
+          var bl = new Blob([vfs.files[vfDl]], { type: 'text/plain' });
+          var a1 = document.createElement('a'); a1.href = URL.createObjectURL(bl); a1.download = vfDl.split('/').pop(); a1.click();
+          log('Скачан локальный файл ' + vfDl + ' ✓', 'ok', buf); return;
+        }
+        var dp = cwdProject || findProj(arg);
+        if (!dp) { log('Файл или проект не найден.', 'err', buf); return; }
+        var fl4 = await resolveFiles(dp);
+        var fDl = pickFile(fl4, cwdProject ? arg : '');
+        if (!fDl || !fDl.dl) { log('Файл не найден.', 'err', buf); return; }
+        var a = document.createElement('a'); a.href = fDl.dl; a.download = fDl.name || 'file'; a.target = '_blank';
+        document.body.appendChild(a); a.click(); a.remove();
+        log('Скачивание: ' + fDl.name + ' ✓', 'ok', buf); return;
+      }
+
+      if (base === 'open' || base === 'run') {
+        var rfHtml = normPath(arg);
+        if (rfHtml in vfs.files && /\.html?$/i.test(rfHtml)) {
+          var w = window.open('', '_blank');
+          if (w) { w.document.write(vfs.files[rfHtml]); w.document.close(); }
+          log('Запущен ' + rfHtml + ' в новом окне ✓', 'ok', buf); return;
+        }
+        var op = findProj(arg);
+        if (!op) { log('Не найдено: ' + arg, 'err', buf); return; }
+        ov._closeFlow();
+        setTimeout(function () { location.hash = '#p-' + op.id; }, 220);
+        return;
+      }
+
+      if (base === 'info') {
+        var ip = findProj(arg);
+        if (!ip) { log('Проект не найден.', 'err', buf); return; }
+        log('Название: ' + ip.title + ' [' + (ip.cat || 'Other') + ']', 'info', buf);
+        log('Описание: ' + (ip.desc || '—'), 'dim', buf);
+        return;
+      }
+
+      if (base === 'rate') {
+        var rParts = arg.split(/\s+/);
+        var val = parseInt(rParts[0], 10);
+        var rp = rParts[1] ? findProj(rParts.slice(1).join(' ')) : cwdProject;
+        if (!rp || !(val >= 1 && val <= 5)) { log('Использование: rate <1-5> [проект]', 'err', buf); return; }
+        S.rate = S.rate || {}; S.rate[rp.id] = val;
+        try { localStorage.setItem('lumen2', JSON.stringify(S)); } catch (e) {}
+        log('Поставил ' + val + '★ проекту "' + rp.title + '" ✓', 'ok', buf); return;
+      }
+
+      if (base === 'grep') {
+        var gq = normRu(arg);
+        if (pipeIn) {
+          pipeIn.filter(function (line) { return normRu(line).includes(gq); }).forEach(function (l) { log(l, 'ok', buf); });
+          return;
+        }
+        if (!arg) { log('Использование: grep <слово>', 'err', buf); return; }
+        ((window.S && S.projects) ? S.projects : []).filter(function (p) {
+          return normRu(p.title + ' ' + p.desc + ' ' + (p.tags || []).join(' ')).includes(gq);
+        }).forEach(function (p) { log('  ✓ ' + p.title + ' [' + (p.cat || 'Other') + ']', 'ok', buf); });
+        return;
+      }
+
+      if (base === 'models') {
+        log('Локальные ИИ-модели (без API-ключей):', 'info', buf);
+        log('  1. smollm -> ' + LOCAL_MODELS.smollm.label, '', buf);
+        log('  2. qwen   -> ' + LOCAL_MODELS.qwen.label, '', buf);
+        log('Команды: "pull smollm", "pull qwen", "ollama"', 'ok', buf); return;
+      }
+      if (base === 'pull' || base === 'ai-install') {
+        var key = (arg || 'smollm').toLowerCase().includes('qwen') ? 'qwen' : 'smollm';
+        await loadLocalNeuralAI(key, log); updatePrompt(); return;
+      }
+      if (base === 'ollama') {
+        log('Локальный ИИ для ПК:', 'info', buf);
+        logHtml('1. <a href="https://ollama.com/download" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">https://ollama.com/download</a> · 2. <a href="https://lmstudio.ai/" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:underline">https://lmstudio.ai/</a>');
+        log('ollama run qwen2.5:3b', 'ok', buf); return;
+      }
+      if (base === 'ai') {
+        if (!arg) { log('Использование: ai <вопрос>', 'err', buf); return; }
+        if (neuralPipe) {
+          try {
+            var res = await neuralPipe([{ role: 'user', content: arg }], { max_new_tokens: 140, temperature: 0.7 });
+            var gen = res && res[0] && res[0].generated_text;
+            var ans = Array.isArray(gen) ? (gen[gen.length - 1].content || '') : String(gen || '');
+            log(ans.trim(), 'ok', buf);
+          } catch (e) { log('Ошибка: ' + e.message, 'err', buf); }
+        } else {
+          log(aiReply(arg).text.replace(/\*\*/g, ''), 'ok', buf);
+        }
+        return;
+      }
+      if (base === 'ping') {
+        var t0 = performance.now();
+        try {
+          await fetch('https://ybdvqfjfkzumrsjxfkky.supabase.co/rest/v1/', { method: 'HEAD', mode: 'no-cors' });
+          log('Supabase: ' + Math.round(performance.now() - t0) + ' мс ✓', 'ok', buf);
+        } catch (e) { log('Ошибка: ' + e.message, 'err', buf); }
+        return;
+      }
+      if (base === 'neofetch' || base === 'stat') {
+        var cnt = (window.S && S.projects) ? S.projects.length : 0;
+        log('  _    _   _ __  __ _____ _   _ ', 'info', buf);
+        log(' | |  | | | |  \/  | ____| \ | |', 'info', buf);
+        log(' | |__| |_| | |\/| |  _| |  \| |', 'info', buf);
+        log(' |____|\___/|_|  |_|_____|_|\__|', 'info', buf);
+        log('OS:       Lumen Web OS 4.0 (VFS + JS + Pyodide)', '', buf);
+        log('VFS:      ' + Object.keys(vfs.files).length + ' локальных файлов', '', buf);
+        log('Projects: ' + cnt + ' (Supabase + Local)', '', buf);
+        log('AI Core:  ' + (neuralPipe ? neuralModelName : 'Smart JS + Translit/Fuzzy'), '', buf);
+        return;
+      }
+      if (base === 'theme') {
+        if (['classic', 'cyan', 'sunset', 'mono'].indexOf(arg) >= 0) { if (window.lxSetTheme) lxSetTheme(arg); log('Тема: ' + arg, 'ok', buf); }
+        else log('Темы: classic, cyan, sunset, mono', 'err', buf);
+        return;
+      }
+      if (base === 'whoami') {
+        var u = (window.LX && LX.user) ? '@' + LX.user.username : 'Гость';
+        log(u + ' · ' + navigator.userAgent.slice(0, 60) + '…', '', buf); return;
+      }
+      if (base === 'backup') {
+        var data = JSON.stringify({ projects: (window.S ? S.projects : []), rate: (window.S ? S.rate : {}), pro: store, vfs: vfs }, null, 2);
+        var blob = new Blob([data], { type: 'application/json' });
+        var a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = 'lumen-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a2.click();
+        log('Бэкап (включая VFS) скачан ✓', 'ok', buf); return;
+      }
+      var m = safeMathEval(cmd);
+      if (m) { log('= ' + m.val, 'ok', buf); return; }
+      log('Неизвестная команда: ' + base + '. Напиши help.', 'err', buf);
+    }
+
+    async function runCmd(raw) {
+      var line = (raw || '').trim();
+      if (!line) return;
+      termHistory.unshift(line);
+      termHistIdx = -1;
+      log((cwdProject ? '/projects/' + cwdProject.title.slice(0, 14) : cwdPath.replace('/home/lumen', '~')) + ' ❯ ' + line, 'cmd');
+
+      // Support && chaining, > / >> file redirection, and | pipe
+      var chain = line.split(/\s*&&\s*/);
+      for (var ci = 0; ci < chain.length; ci++) {
+        var part = chain[ci].trim();
+        var redirAppend = part.includes('>>');
+        var redirMatch = part.match(/^(.+?)\s*(>>?)\s*(\S+)\s*$/);
+        var targetFile = null;
+        if (redirMatch) {
+          part = redirMatch[1].trim();
+          targetFile = normPath(redirMatch[3].trim());
+        }
+        var piped = part.split(/\s*\|\s*/);
+        if (piped.length > 1) {
+          var buf = [];
+          await execSingle(piped[0], null, buf);
+          for (var pi = 1; pi < piped.length; pi++) {
+            var nextBuf = (pi === piped.length - 1 && !targetFile) ? null : [];
+            await execSingle(piped[pi], buf, nextBuf);
+            buf = nextBuf || [];
+          }
+          if (targetFile && buf.length) {
+            vfs.files[targetFile] = (redirAppend && vfs.files[targetFile] ? vfs.files[targetFile] + '\n' : '') + buf.join('\n');
+            saveVfs(); log('Записано в ' + targetFile + ' ✓', 'ok');
+          }
+        } else if (targetFile) {
+          var buf2 = [];
+          await execSingle(part, null, buf2);
+          vfs.files[targetFile] = (redirAppend && vfs.files[targetFile] ? vfs.files[targetFile] + '\n' : '') + buf2.join('\n');
+          saveVfs(); log('Записано в ' + targetFile + ' ✓', 'ok');
+        } else {
+          await execSingle(part, null, null);
+        }
+      }
+    }
+
+    ov.querySelectorAll('[data-tcmd]').forEach(function (b) { b.onclick = function () { runCmd(b.dataset.tcmd); }; });
+    ov.querySelector('#lx-term-cp').onclick = function () {
+      navigator.clipboard && navigator.clipboard.writeText(out.innerText);
+      if (window.toast) toast('Лог терминала скопирован');
+    };
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp' && termHistory.length) {
+        e.preventDefault(); termHistIdx = Math.min(termHistory.length - 1, termHistIdx + 1); inp.value = termHistory[termHistIdx] || '';
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault(); termHistIdx = Math.max(-1, termHistIdx - 1); inp.value = termHistIdx >= 0 ? termHistory[termHistIdx] : '';
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        var v = inp.value.trim();
+        var cmds = ['help','pwd','ls','cd','mkdir','touch','rm','nano','cat','echo','node','py','curl','publish','files','dl','run','open','info','rate','grep','models','pull smollm','pull qwen','ollama','ai','ping','neofetch','theme','backup','fs','clear'];
+        if (!v.includes(' ')) {
+          var hit = cmds.find(function (c) { return c.startsWith(v.toLowerCase()); });
+          if (hit) inp.value = hit + ' ';
+        } else {
+          var parts = v.split(/\s+/);
+          var tail = parts.slice(1).join(' ').toLowerCase();
+          var vHit = Object.keys(vfs.files).map(function (f) { return f.split('/').pop(); }).find(function (n) { return n.toLowerCase().startsWith(tail); });
+          if (vHit) { inp.value = parts[0] + ' ' + vHit; return; }
+          var list = (window.S && S.projects) ? S.projects : [];
+          var pr = list.find(function (p) { return (p.title || '').toLowerCase().includes(tail); });
+          if (pr) inp.value = parts[0] + ' ' + pr.title;
+        }
+      }
+    });
+    ov.querySelector('#lx-term-form').onsubmit = function (e) {
+      e.preventDefault(); var v = inp.value; inp.value = ''; runCmd(v);
+    };
+    setTimeout(function () { if (window.innerWidth > 700) inp.focus(); }, 250);
   }
 
   function mountProjectExtras(root, p) {
@@ -3720,28 +5020,70 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
     if (qrBtn) qrBtn.onclick = function () { openQR(location.href, p.title); };
   }
 
-  window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom };
+
+  // PC keyboard shortcuts: Esc closes active modal, Ctrl+` toggles Lumen Terminal
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var modals = document.querySelectorAll('.lx-modal-bg');
+      var top = modals[modals.length - 1];
+      if (top) {
+        if (top._closeFlow) top._closeFlow();
+        else { var x = top.querySelector('[data-close], #lxsetx'); if (x) x.click(); else top.remove(); }
+      }
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === '`' || e.key === 'ё' || e.code === 'Backquote')) {
+      e.preventDefault();
+      var existing = document.getElementById('lx-term-ov');
+      if (existing && existing._closeFlow) existing._closeFlow();
+      else openTerminal();
+    }
+  });
+
+  window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI };
 
   function mountDock() {
     if (document.getElementById('lx-tools-dock')) return;
     var dock = document.createElement('div');
     dock.id = 'lx-tools-dock';
     dock.innerHTML = '<div class="lx-tool-menu" id="lx-tmenu">' +
+      '<button class="lx-tool-pill" id="t-ai">✦ Gemini (Senior)</button>' +
+      '<button class="lx-tool-pill" id="t-term">❯_ Терминал</button>' +
       '<button class="lx-tool-pill" id="t-rand">🎲 Случайный проект</button>' +
       '<button class="lx-tool-pill" id="t-col">📁 Коллекции</button>' +
       '<button class="lx-tool-pill" id="t-cmp">⚖ Сравнить</button>' +
       '<button class="lx-tool-pill" id="t-stat">📊 Аналитика</button>' +
       '<button class="lx-tool-pill" id="t-set">⚙ Настройки</button>' +
-      '</div><button class="lx-tool-fab" id="lx-tfab" aria-label="Инструменты" title="Инструменты">✦</button>';
+      '</div><button class="lx-tool-fab" id="lx-tfab" aria-label="Инструменты и ИИ" title="Инструменты и ИИ">✦</button>';
     document.body.appendChild(dock);
     var menuEl = dock.querySelector('#lx-tmenu');
-    dock.querySelector('#lx-tfab').onclick = function () { menuEl.classList.toggle('open'); };
+    dock.querySelector('#lx-tfab').onclick = function () {
+      var opening = !menuEl.classList.contains('open');
+      menuEl.classList.toggle('open', opening);
+      if (opening && !document.documentElement.classList.contains('no-anim')) {
+        menuEl.querySelectorAll('.lx-tool-pill').forEach(function (pill, i) {
+          pill.animate([
+            { opacity: 0, transform: 'translate3d(0, 28px, 0) scale(0.4)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }
+          ], { duration: 320, delay: (5 - i) * 35, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+        });
+      }
+    };
+    dock.querySelector('#t-ai').onclick = function () { menuEl.classList.remove('open'); openAI(); };
+    dock.querySelector('#t-term').onclick = function () { menuEl.classList.remove('open'); openTerminal(); };
     dock.querySelector('#t-rand').onclick = function () { menuEl.classList.remove('open'); openRandom(); };
     dock.querySelector('#t-col').onclick = function () { menuEl.classList.remove('open'); openCollections(null); };
     dock.querySelector('#t-cmp').onclick = function () { menuEl.classList.remove('open'); openCompare(); };
     dock.querySelector('#t-stat').onclick = function () { menuEl.classList.remove('open'); openAnalytics(); };
     dock.querySelector('#t-set').onclick = function () { menuEl.classList.remove('open'); if (window.lxOpenSettings) window.lxOpenSettings(); };
   }
+  function watchMenu() {
+    var links = document.getElementById('links');
+    if (!links) return;
+    var sync = function () { document.documentElement.classList.toggle('lx-menu-open', links.classList.contains('open')); };
+    new MutationObserver(sync).observe(links, { attributes: true, attributeFilter: ['class'] });
+    sync();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchMenu);
+  else watchMenu();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountDock);
   else mountDock();
 })();
@@ -3866,9 +5208,9 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 
   var origLoadFeed = LX.loadFeed;
   LX.loadFeed = async function () {
-    if (window.__lxSetIntroPct) window.__lxSetIntroPct(45);
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(48, "Синхронизация с Supabase…");
     await origLoadFeed.call(this);
-    if (window.__lxSetIntroPct) window.__lxSetIntroPct(68);
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(70, "Загрузка проектов из облака…");
     try {
       var q = await sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(60);
       if (!q.error && Array.isArray(q.data)) {
@@ -3899,18 +5241,16 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
     }
   };
 
-  // Real preloading inside #intro: wait for boot + fonts + first 6 cover images before dismissing intro
   var origBoot = LX.boot;
   LX.boot = async function () {
     var minFloor = new Promise(function (r) { setTimeout(r, 950); });
-    if (window.__lxSetIntroPct) window.__lxSetIntroPct(25);
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(22, "Загрузка ядра и шрифтов…");
     try {
       await Promise.all([
         origBoot.call(this),
         (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve()
       ]);
-      if (window.__lxSetIntroPct) window.__lxSetIntroPct(85);
-      // Preload up to 6 image covers so cards appear instantly without pop-in
+      if (window.__lxSetIntroPct) window.__lxSetIntroPct(88, "Предзагрузка обложек…");
       var imgs = (window.S && S.projects ? S.projects : []).slice(0, 6).map(function (p) {
         var m = /url\(['"]?([^'")]+)['"]?\)/.exec(p.cover || '');
         if (!m) return Promise.resolve();
@@ -3923,7 +5263,7 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
       });
       await Promise.all([minFloor].concat(imgs));
     } finally {
-      if (window.__lxSetIntroPct) window.__lxSetIntroPct(100);
+      if (window.__lxSetIntroPct) window.__lxSetIntroPct(100, "Готово");
       if (window.__lxEndIntro) setTimeout(window.__lxEndIntro, 220);
     }
   };
