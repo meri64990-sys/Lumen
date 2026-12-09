@@ -567,9 +567,9 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
     host.innerHTML = `<div class="lx-cols" style="max-width:900px">
       <form class="glass f" id="uf"><h2 style="font-size:26px">Username</h2><p class="lx-hint">Текущий: @${LX.esc(LX.user.username)}. Адрес портфолио изменится.</p>
         <label>Новый username<input class="in-t" name="username" pattern="[A-Za-z0-9_]{3,30}" required></label><div id="um"></div><button class="btn sm" style="justify-self:start">Сменить</button></form>
-      <form class="glass f" id="ef"><h2 style="font-size:26px">Email</h2><p class="lx-hint">Текущий: ${LX.esc(LX.user.email)}${LX.user.verified ? ' · подтверждён' : ' · <b>не подтверждён</b>'}</p>
+      <form class="glass f" id="ef"><h2 style="font-size:26px">Email</h2><p class="lx-hint">Текущий: ${LX.esc(LX.user.email)}</p>
         <label>Новый email<input class="in-t" type="email" name="email" required></label><label>Текущий пароль<input class="in-t" type="password" name="password" required></label><div id="em"></div><button class="btn sm" style="justify-self:start">Сменить email</button>
-        ${LX.user.verified ? '' : '<button type="button" class="btn ghost sm" id="rv" style="justify-self:start">Отправить письмо повторно</button>'}</form>
+        </form>
       <form class="glass f" id="cp" style="grid-column:1/-1"><h2 style="font-size:26px">Пароль</h2>
         <label>Текущий пароль<input class="in-t" type="password" name="current" required autocomplete="current-password"></label>
         <label>Новый пароль (не короче 10, буквы и цифры)<input class="in-t" type="password" name="next" minlength="10" required autocomplete="new-password"></label>
@@ -752,7 +752,7 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
   LX.page('studio', {
     async init(root) {
       if (!LX.requireAuth(root)) return;
-      if (!LX.user.verified) { root.innerHTML = card(`<h2>Подтвердите почту</h2><p style="color:var(--tx2)">Публикация и загрузка доступны после подтверждения email.</p><a class="btn" href="#account" data-m>В аккаунт</a>`); return; }
+      
       const draw = async () => {
         const r = await LX.api('GET', '/projects');
         root.innerHTML = `<h1 style="font-size:clamp(40px,7vw,96px);margin-bottom:24px">${words('Студия')}</h1>
@@ -1799,10 +1799,10 @@ brand();render();
 
   const me = () => { const id = localStorage.getItem(SESS); return (DB && id && DB.users.find((u) => u.id === id && u.status !== 'deleted')) || null; };
   const needMe = () => { const u = me(); if (!u) throw E(401, 'Требуется вход', 'UNAUTH'); return u; };
-  const needVerified = () => { const u = needMe(); if (!u.verified) throw E(403, 'Подтвердите почту, чтобы выполнять это действие', 'UNVERIFIED'); return u; };
+  const needVerified = () => needMe();
   const needStaff = () => { const u = needMe(); if (!['moderator', 'admin'].includes(u.role)) throw E(403, 'Недостаточно прав', 'FORBIDDEN'); return u; };
   const needAdmin = () => { const u = needMe(); if (u.role !== 'admin') throw E(403, 'Недостаточно прав', 'FORBIDDEN'); return u; };
-  const publicUser = (u) => ({ id: u.id, email: u.email, username: u.username, role: u.role, verified: !!u.verified, created_at: u.created_at });
+  const publicUser = (u) => ({ id: u.id, email: u.email, username: u.username, role: u.role, verified: true, created_at: u.created_at });
   const profileOf = (u) => ({ username: u.username, display_name: u.profile.display_name, bio: u.profile.bio, avatar_file_id: u.profile.avatar_file_id, socials: u.profile.socials, portfolio: u.profile.portfolio, is_public: u.profile.is_public, show_followers: u.profile.show_followers, show_favorites: u.profile.show_favorites, created_at: u.created_at });
   const checkPassword = (pw) => { if (typeof pw !== 'string' || pw.length < 10 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) throw E(400, 'Пароль: не короче 10 символов, буквы и цифры'); };
   const ownerOf = (p) => DB.users.find((u) => u.id === p.owner_id);
@@ -1903,7 +1903,7 @@ brand();render();
     if (DB.users.some((u) => u.username === username && u.status !== 'deleted')) throw E(409, 'Этот username занят');
     const salt = newSalt();
     const u = {
-      id: uid(), email, username, salt, pw: await derive(body.password, salt), role: 'user', verified: false, status: 'active', quota_bytes: null, created_at: now(), verify_token: token(),
+      id: uid(), email, username, salt, pw: await derive(body.password, salt), role: 'user', verified: true, status: 'active', quota_bytes: null, created_at: now(), verify_token: token(),
       profile: { display_name: username, bio: '', socials: {}, avatar_file_id: null, is_public: true, show_followers: true, show_favorites: true, portfolio: {} },
     };
     DB.users.push(u);
@@ -1999,7 +1999,7 @@ brand();render();
     if (!EMAIL.test(email)) throw E(400, 'Некорректный email');
     if ((await derive(String(body.password || ''), u.salt)) !== u.pw) throw E(400, 'Пароль неверный');
     if (DB.users.some((x) => x.email === email && x.id !== u.id && x.status !== 'deleted')) throw E(409, 'Этот email уже используется');
-    u.email = email; u.verified = false; u.verify_token = token(); await persist();
+    u.email = email; u.verified = true; u.verify_token = token(); await persist();
     alert('Подтвердите новый адрес (локальный режим):\n\n' + location.href.split('#')[0] + '#verify?token=' + u.verify_token);
     return { ok: true, mail: { sent: false } };
   });
@@ -3309,7 +3309,7 @@ html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-durati
 #intro.out .wrap { transform: scale(1.12) !important; opacity: 0 !important; filter: none !important; }
 
 /* Gentle, expensive iOS Depth Effect — background stays visible & soft, never vanishes abruptly */
-main { transition: transform .58s cubic-bezier(.22,1,.36,1), border-radius .58s cubic-bezier(.22,1,.36,1); will-change: transform; }
+main { transition: transform .68s cubic-bezier(.22,1,.36,1), border-radius .68s cubic-bezier(.22,1,.36,1); will-change: transform; }
 html.lx-app-open main { transform: scale(0.962) translate3d(0, 4px, 0); border-radius: 26px; pointer-events: none; }
 html.lx-app-open nav { opacity: 0.72; pointer-events: none; transition: opacity .45s cubic-bezier(.22,1,.36,1); }
 
@@ -3424,6 +3424,22 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   .lx-modal-card { max-height: 88dvh; }
 }
 
+
+/* Animated Profile Banners & Smooth Card Stagger */
+@keyframes lxAurora { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+@keyframes lxPlasma { 0%,100%{filter:hue-rotate(0deg) saturate(1.1)} 50%{filter:hue-rotate(36deg) saturate(1.35)} }
+@keyframes lxCardIn { from{opacity:0;transform:translate3d(0,18px,0) scale(.97)} to{opacity:1;transform:translate3d(0,0,0) scale(1)} }
+.grid .card { animation: lxCardIn .68s cubic-bezier(.22,1,.36,1) both; }
+.lx-pbanner { position:relative; overflow:hidden; border:1px solid rgba(255,255,255,.16) !important; }
+.lx-pbanner.bg-aurora { background: linear-gradient(-45deg, #2e1065, #4c1d95, #0f172a, #1d4ed8, #7c3aed) !important; background-size: 320% 320% !important; animation: lxAurora 10s ease infinite; }
+.lx-pbanner.bg-cyber { background: repeating-linear-gradient(90deg, rgba(0,210,255,.08) 0 1px, transparent 1px 28px), repeating-linear-gradient(0deg, rgba(124,92,255,.09) 0 1px, transparent 1px 28px), radial-gradient(circle at 20% 20%, rgba(0,210,255,.28), #090b14 70%) !important; background-size: 28px 28px, 28px 28px, 100% 100%; animation: lxAurora 14s linear infinite; }
+.lx-pbanner.bg-pulse { background: linear-gradient(125deg, #4a044e, #7c2d12, #1e1b4b, #be185d) !important; background-size: 260% 260% !important; animation: lxAurora 8s ease infinite, lxPlasma 7s ease-in-out infinite; }
+.lx-pbanner.bg-stars { background: radial-gradient(circle at 80% 20%, rgba(124,92,255,.35), transparent 45%), radial-gradient(circle at 20% 80%, rgba(56,189,248,.28), transparent 45%), #06070d !important; }
+.lx-pbanner.bg-img { background-size: cover !important; background-position: center !important; }
+.lx-pbanner > * { position: relative; z-index: 2; }
+.lx-pbanner.bg-img::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(8,9,14,.35), rgba(8,9,14,.82)); z-index:1; pointer-events:none; }
+.lx-preset-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px; }
+
 /* Lumen Terminal UI */
 .lx-term-card { max-width: 820px !important; width: 100%; padding: 0 !important; overflow: hidden; border: 1px solid rgba(124,92,255,.32) !important; background: rgba(10,11,17,.96) !important; display: flex; flex-direction: column; max-height: 86vh; transition: max-width .38s cubic-bezier(.22,1,.36,1), max-height .38s cubic-bezier(.22,1,.36,1), border-radius .38s cubic-bezier(.22,1,.36,1); }
 .lx-term-card.full { max-width: 100vw !important; width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; border: 0 !important; padding-top: env(safe-area-inset-top, 0px) !important; }
@@ -3492,7 +3508,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       bgEl.animate([
         { opacity: 0 },
         { opacity: 1 }
-      ], { duration: 420, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
+      ], { duration: 500, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'both' });
     }
     if (!cardEl) return;
     var cr = cardEl.getBoundingClientRect();
@@ -3514,7 +3530,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         transform: 'translate3d(0,0,0) scale(1)',
         borderRadius: '26px'
       }
-    ], { duration: 520, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
+    ], { duration: 640, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
   };
 
   window.lxFlowClose = function (bgEl, cardEl, originRect, done) {
@@ -3528,13 +3544,13 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var cr = cardEl.getBoundingClientRect();
     var d = calcDelta(r, cr);
     if (bgEl) {
-      bgEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+      bgEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
     }
     var anim = cardEl.animate([
       { opacity: 1, transform: 'translate3d(0,0,0) scale(1)', borderRadius: '26px' },
       { opacity: 0.85, transform: 'translate3d(' + (d.dx * 0.45) + 'px,' + (d.dy * 0.45) + 'px,0) scale(' + (0.45 + d.sx * 0.55) + ',' + (0.45 + d.sy * 0.55) + ')', borderRadius: '40px', offset: 0.55 },
       { opacity: 0, transform: 'translate3d(' + d.dx + 'px,' + d.dy + 'px,0) scale(' + d.sx + ',' + d.sy + ')', borderRadius: '48px' }
-    ], { duration: 380, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
+    ], { duration: 460, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' });
     anim.onfinish = function () { if (bgEl) bgEl.remove(); if (done) done(); };
   };
 
@@ -3567,7 +3583,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       target.animate([
         { opacity: 0.25, transform: 'translate3d(' + (d.dx * 0.25) + 'px,' + (d.dy * 0.25) + 'px,0) scale(0.94)' },
         { opacity: 1, transform: 'translate3d(0,0,0) scale(1)' }
-      ], { duration: 480, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
+      ], { duration: 560, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'both' });
     });
   });
 })();
@@ -3862,12 +3878,12 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   }
 
   // ==================== SMART BUILT-IN LOCAL AI (NO API KEYS!) ====================
-  var aiCtx = { lastProject: null, lastTopic: '', lastIdea: null };
+  var aiCtx = { lastProject: null, lastTopic: '', lastIdea: null, userName: '', history: [] };
 
   function normRu(s) {
     return String(s || '').toLowerCase()
       .replace(/ё/g, 'е')
-      .replace(/[^a-zа-я0-9\s+#._-]/g, ' ')
+      .replace(/[^a-zа-я0-9\s+#._=^/*()-]/g, ' ')
       .replace(/\s+/g, ' ').trim();
   }
 
@@ -3915,295 +3931,437 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     return Array.from(new Set(out));
   }
 
+  // 1. Expanded Multi-Domain Knowledge Base (Space, Physics, Biology, Chemistry, History, Geography, Tech, Code, Games, Cinema, Sports)
+  var AI_KB = [
+    // Космос
+    { keys: ['черная дыра', 'черные дыры', 'горизонт событий', 'стрелец'], title: 'Космос · Чёрные дыры', text: 'Чёрная дыра — область с настолько сильной гравитацией, что её не покидает даже свет. Граница невозврата — **горизонт событий**. В центре нашей галактики Млечный Путь сидит сверхмассивная чёрная дыра Стрелец A* массой ~4 млн Солнц.' },
+    { keys: ['марс', 'илон маск', 'олимп', 'красная планета'], title: 'Космос · Марс', text: 'Марс — 4-я планета от Солнца. Сутки там 24 ч 39 мин, год — 687 земных дней, средняя температура -63°C. На Марсе расположен вулкан **Олимп** высотой ~21,9 км — почти в 2.5 раза выше Эвереста.' },
+    { keys: ['луна', 'спутник земли', 'аполлон', 'армстронг'], title: 'Космос · Луна', text: 'Луна удаляется от Земли примерно на 3.8 см в год. Она всегда повёрнута к нам одной стороной из-за приливного захвата. Первым человеком на Луне стал Нил Армстронг 20 июля 1969 года (миссия «Аполлон-11»).' },
+    { keys: ['солнце', 'звезд', 'термоядер'], title: 'Космос · Солнце', text: 'Солнце — жёлтый карлик возрастом ~4.6 млрд лет (99.86% массы Солнечной системы). Каждую секунду в его ядре ~600 млн тонн водорода превращаются в гелий. Свет от Солнца до Земли летит 8 минут 20 секунд.' },
+    { keys: ['юпитер', 'сатурн', 'кольца сатурна', 'титан', 'большое красное пятно'], title: 'Космос · Газовые гиганты', text: '**Юпитер** — самая большая планета Солнечной системы (поместит внутри >1300 Земель), а его Большое Красное Пятно — это шторм, бушующий уже >300 лет. Кольца **Сатурна** состоят изо льда и камня толщиной всего от 10 метров до 1 км.' },
+    { keys: ['вояджер', 'уэбб', 'телескоп', 'экзопланет', 'мкс'], title: 'Космос · Миссии и телескопы', text: 'Зонд **Вояджер-1** (запущен в 1977 г.) — самый далёкий рукотворный объект (>24 млрд км от Земли, вышел в межзвёздное пространство). Телескоп **Джеймс Уэбб** работает в инфракрасном диапазоне и видит свет первых галактик через ~300 млн лет после Большого взрыва.' },
+    { keys: ['вселенная', 'большой взрыв', 'галактик', 'световой год', 'андромеда'], title: 'Космос · Вселенная', text: 'Возраст Вселенной ~**13.8 млрд лет**. Световой год — это расстояние (~9.46 трлн км), а не время. Наша галактика Млечный Путь столкнётся с галактикой Андромеды примерно через 4.5 млрд лет.' },
+
+    // Физика и Химия
+    { keys: ['квантов', 'шредингер', 'суперпозиц', 'кубит'], title: 'Физика · Квантовая механика', text: 'В микромире частицы ведут себя и как волны, и как точки. **Суперпозиция** — когда система находится во всех состояниях сразу до момента измерения (как вращающаяся монетка в воздухе до того, как её накрыли рукой).' },
+    { keys: ['относительност', 'эйнштейн', 'скорость света', 'гравитац'], title: 'Физика · Теория относительности', text: 'Гравитация по Эйнштейну — это искривление пространства-времени массой. Чем быстрее ты летишь и чем сильнее гравитация, тем медленнее идёт время. Скорость света в вакууме — предел во Вселенной: **299 792 458 м/с**.' },
+    { keys: ['электричеств', 'ток', 'напряжени', 'закон ома', 'вольт', 'ампер'], title: 'Физика · Электричество', text: 'Простая аналогия с водой: **Вольт (U)** — давление в трубе, **Ампер (I)** — поток воды в секунду, **Ом (R)** — ширина трубы. Закон Ома: `I = U / R`.' },
+    { keys: ['термодинамик', 'энтропия', 'абсолютный ноль', 'температур'], title: 'Физика · Термодинамика', text: '**Абсолютный ноль** (-273.15°C / 0 K) — температура, при которой почти прекращается тепловое движение атомов. **Энтропия** — мера беспорядка в системе: по второму закону термодинамики в замкнутой системе она всегда растёт.' },
+    { keys: ['менделеев', 'таблица менделеева', 'атом', 'водород', 'золото', 'углерод'], title: 'Химия · Элементы и атомы', text: 'В таблице Менделеева **118 элементов**. Самый лёгкий и частый во Вселенной — **Водород** (~75% всей обычной материи). Основа всей органической жизни на Земле — **Углерод**, потому что его атом легко строит цепочки из 4 связей.' },
+
+    // Биология
+    { keys: ['днк', 'ген', 'хромосом', 'мутац', 'рнк'], title: 'Биология · ДНК и генетика', text: 'ДНК — двойная спираль из 4 нуклеотидов (`A, T, G, C`), инструкция по сборке организма. В одной клетке человека ~2 метра ДНК, а ~50–60% генов совпадают даже с бананом.' },
+    { keys: ['мозг', 'нейрон', 'синапс', 'сон'], title: 'Биология · Мозг и сон', text: 'В мозге ~**86 млрд нейронов**. Он занимает ~2% веса тела, но тратит ~20% энергии. Во время глубокого сна мозг очищается от метаболитов и переносит важные воспоминания из гиппокампа в кору.' },
+    { keys: ['вирус', 'бактери', 'иммунитет', 'антибиотик'], title: 'Биология · Вирусы vs Бактерии', text: '**Бактерии** — полноценные живые клетки, против них работают антибиотики. **Вирусы** — лишь код (ДНК/РНК) в белковой оболочке, они не могут размножаться без чужой клетки, поэтому антибиотики на вирусы вообще не действуют.' },
+    { keys: ['эволюц', 'дарвин', 'естественный отбор', 'динозавр'], title: 'Биология · Эволюция', text: 'Случайные мутации создают разнообразие, а **естественный отбор** сохраняет признаки, дающие преимущество в выживании. Птицы — прямые потомки тероподных динозавров, переживших падение астероида 66 млн лет назад.' },
+
+    // История и География
+    { keys: ['рим', 'цезарь', 'римская империя', 'колизей'], title: 'История · Древний Рим', text: 'Рим возник в 753 г. до н.э. и объединил всё Средиземноморье. Римляне изобрели водостойкий бетон, акведуки, систему римского права и юлианский календарь.' },
+    { keys: ['вторая мировая', 'вов', '1939', '1945', 'сталинград'], title: 'История · Вторая мировая война', text: 'Шла с 1 сентября 1939 по 2 сентября 1945 года, участвовало >60 стран. Ключевые переломы на Восточном фронте — Сталинградская и Курская битвы (1943).' },
+    { keys: ['пирамид', 'египет', 'фараон', 'клеопатр'], title: 'История · Древний Египет', text: 'Пирамида Хеопса в Гизе (~2560 г. до н.э.) оставалась самым высоким сооружением мира почти 3800 лет. Забавный факт времени: Клеопатра жила ближе к высадке человека на Луну (1969), чем к постройке пирамиды Хеопса!' },
+    { keys: ['интернет', 'arpanet', 'бернерс', 'www'], title: 'История · Создание интернета', text: 'Сеть **ARPANET** (1969) передала первое сообщение «LO» (упала на слове LOGIN). Современный веб (`HTTP`, `HTML`, ссылки) придумал Тим Бернерс-Ли в 1989 году в ЦЕРНе.' },
+    { keys: ['марианск', 'океан', 'эверест', 'сахара', 'байкал', 'амазонка'], title: 'География · Рекорды Земли', text: 'Высшая точка — **Эверест (8 848 м)**, глубочайшая — **Марианская впадина (10 994 м)**. Самое глубокое озеро планеты — **Байкал (1 642 м)**, там около 20% всей незамерзающей пресной воды Земли. Самая длинная река — Нил/Амазонка (~6 650–7 000 км).' },
+    { keys: ['континент', 'материк', 'тектоник', 'землетрясен'], title: 'География · Континенты', text: 'На Земле 6 материков (Евразия, Африка, Сев. и Юж. Америка, Австралия, Антарктида). 250 млн лет назад они были единым суперконтинентом **Пангея**, а сейчас плиты двигаются со скоростью роста ногтей (~2–5 см в год).' },
+
+    // Технологии и Программирование
+    { keys: ['процессор', 'видеокарта', 'cpu', 'gpu', 'оператив', 'ssd', 'герц'], title: 'Технологии · Железо ПК', text: '**CPU** — мало ядер, но сложные последовательные задачи; **GPU** — тысячи ядер для параллельной графики и ИИ. **RAM** (оперативка) — быстрая память до выключения, **SSD** — постоянное хранилище.' },
+    { keys: ['нейросет', 'машинное обучен', 'gpt', 'llm', 'трансформер'], title: 'Технологии · Как устроен ИИ', text: 'LLM (языковые модели) предсказывают следующий токен (кусок слова) по контексту, используя архитектуру **Transformer** и миллиарды натренированных числовых весов.' },
+    { keys: ['git', 'гит', 'github', 'гитхаб', 'коммит', 'ветка'], title: 'Программирование · Git и GitHub', text: '**Git** — система контроля версий (машина времени для кода: `commit` сохраняет снимок, `branch` делает параллельную ветку). **GitHub** — облачный хостинг для репозиториев + бесплатный **GitHub Pages** для статических сайтов.' },
+    { keys: ['http', 'api', 'rest', 'сервер', 'база данных', 'sql', 'json'], title: 'Программирование · Web и БД', text: '**HTTP-методы**: `GET` (получить), `POST` (создать), `PATCH` (изменить), `DELETE` (удалить). **JSON** — текстовый формат обмена данными (`{"key": "value"}`). **SQL** — язык запросов к табличным базам данных (как PostgreSQL в твоём Supabase).' },
+    { keys: ['алгоритм', 'сложность', 'бинарный поиск', 'сортировка', 'big o'], title: 'Программирование · Алгоритмы', text: '**Бинарный поиск** (`O(log n)`) находит элемент в отсортированном списке из 1 000 000 записей максимум за **20 шагов** (делит массив пополам каждый шаг), тогда как обычный перебор (`O(n)`) может сделать миллион проверок.' },
+    { keys: ['блокчейн', 'крипт', 'биткоин', 'web3'], title: 'Технологии · Блокчейн', text: 'Блокчейн — распределённая база данных в виде цепочки блоков, где каждый новый блок содержит криптографический хэш предыдущего. Изменить старую запись незаметно невозможно, потому что сломаются все последующие хэши.' },
+
+    // Игры, Кино, Спорт
+    { keys: ['minecraft', 'майнкрафт', 'gta', 'skyrim', 'half-life', 'unity', 'unreal', 'rust'], title: 'Игры · Индустрия и движки', text: '**Minecraft** — самая продаваемая игра в истории (>300 млн копий), за ней **GTA V** (>200 млн). Топовые движки: **Unreal Engine** (C++, фотореализм, Lumen/Nanite) и **Unity** (C#, инди и мобилки). **Rust** — культовый хардкорный survival от Facepunch на Unity.' },
+    { keys: ['нолан', 'интерстеллар', 'матрица', 'кино', 'cgi', 'оскар', 'тарантино'], title: 'Кино · Факты', text: 'В «Интерстелларе» (2014) чёрную дыру Гаргантюа рендерили по реальным уравнениям астрофизика Кипа Торна. «Матрица» (1999) ввела в моду эффект *bullet time* из десятков синхронных камер вокруг актёра.' },
+    { keys: ['футбол', 'месси', 'роналду', 'лига чемпионов'], title: 'Спорт · Футбол', text: 'Футбол — самый популярный вид спорта на Земле (~3.5 млрд болельщиков). Стандартный матч длится 2 тайма по 45 минут; первый Чемпионат мира прошёл в 1930 году в Уругвае.' },
+    { keys: ['баскетбол', 'нба', 'шахматы', 'киберспорт', 'олимпиад'], title: 'Спорт · Игры и рекорды', text: 'В шахматах больше возможных уникальных партий (~10¹²⁰), чем атомов в наблюдаемой Вселенной (~10⁸⁰). А призовые фонды киберспорта (Dota 2 The International, CS) давно сопоставимы с традиционным спортом.' },
+    // Космос, Наука, Природа (дополнение)
+    { keys: ['гагарин', 'спутник', 'космическая гонка', 'полет в космос'], title: 'История · Космическая эра', text: '4 октября 1957 года СССР запустил **Спутник-1** — первый искусственный спутник Земли. А 12 апреля 1961 года **Юрий Гагарин** на корабле «Восток-1» совершил первый полёт человека в космос (108 минут, 1 виток вокруг Земли).' },
+    { keys: ['фотосинтез', 'хлорофилл', 'растен'], title: 'Биология · Фотосинтез', text: 'Растения берут углекислый газ (`CO₂`) из воздуха, воду из почвы и с помощью солнечного света и **хлорофилла** превращают их в глюкозу (еду для себя) и **кислород (`O₂`)**, которым дышим мы.' },
+    { keys: ['скорость звука', 'маха', 'сверхзвук'], title: 'Физика · Скорость звука', text: 'Скорость звука в воздухе у земли ~**343 м/с (1 235 км/ч)** — это 1 Мах. В воде звук летит в ~4.3 раза быстрее (~1 480 м/с), а в вакууме космоса звук вообще не распространяется, потому что нет среды для колебаний.' },
+
+    // История и Культура
+    { keys: ['греция', 'древняя греция', 'сократ', 'аристотель', 'спарта', 'афины'], title: 'История · Древняя Греция', text: 'Древняя Греция подарила миру **демократию** (Афины), **Олимпийские игры** (с 776 г. до н.э.), театр и философию (Сократ, Платон, Аристотель). Арифметику и геометрию (Пифагор, Евклид) тоже систематизировали греки.' },
+    { keys: ['ренессанс', 'возрождение', 'да винчи', 'леонардо'], title: 'История · Эпоха Возрождения', text: 'Ренессанс (XIV–XVI вв.) — расцвет науки и искусства в Европе после Средневековья. **Леонардо да Винчи** совмещал живопись («Мона Лиза») с инженерией: рисовал чертежи вертолёта, парашюта, танка и анатомические атласы.' },
+    { keys: ['первая мировая', '1914', '1918'], title: 'История · Первая мировая война', text: 'Длилась с 1914 по 1918 год. Впервые массово применили танки, боевую авиацию, пулемёты и химическое оружие. Война привела к распаду сразу четырёх империй: Российской, Германской, Австро-Венгерской и Османской.' },
+
+    // Математика и Логика (объяснения)
+    { keys: ['пифагор', 'теорема пифагора', 'гипотенуз', 'катет'], title: 'Математика · Теорема Пифагора', text: 'В прямоугольном треугольнике квадрат гипотенузы равен сумме квадратов катетов: `a² + b² = c²`. Пример: катеты `3` и `4` → `9 + 16 = 25` → гипотенуза `√25 = 5` («египетский треугольник»).' },
+    { keys: ['фибоначчи', 'золотое сечение'], title: 'Математика · Числа Фибоначчи', text: 'Последовательность, где каждое число — сумма двух предыдущих: `1, 1, 2, 3, 5, 8, 13, 21, 34…`. Отношение соседних чисел стремится к **золотому сечению (`φ ≈ 1.618`)**, которое часто встречается в спиралях раковин, шишек и галактик.' },
+    { keys: ['число пи', 'что такое пи', 'окружност'], title: 'Математика · Число π', text: '`π ≈ 3.14159265…` — отношение длины любой окружности к её диаметру. Оно иррациональное (цифры после запятой никогда не заканчиваются и не зацикливаются); сейчас вычислено >100 триллионов знаков.' },
+    { keys: ['простые числа', 'простое число'], title: 'Математика · Простые числа', text: 'Простое число делится только на `1` и на само себя (`2, 3, 5, 7, 11, 13, 17…`). Единица простым не считается, а `2` — единственное чётное простое число. На огромных простых числах держится всё современное банковское шифрование (`RSA`).' },
+
+    // Технологии, Сеть, Безопасность
+    { keys: ['vpn', 'впн', 'шифрован', 'https', 'ssl', 'tls'], title: 'Технологии · HTTPS и VPN', text: '**HTTPS** шифрует трафик между тобой и конкретным сайтом, чтобы провайдер или Wi-Fi в кафе не видели пароли. **VPN** строит зашифрованный туннель для всего трафика устройства до удалённого сервера, меняя видимый IP-адрес.' },
+    { keys: ['wifi', 'wi-fi', 'вайфай', '5g', 'роутер', 'пинг', 'ping'], title: 'Технологии · Сеть, Wi-Fi и Ping', text: '**2.4 ГГц** Wi-Fi бьёт дальше через стены, но медленнее и зашумлённее. **5 ГГц** даёт максимальную скорость и низкий пинг на близком расстоянии. **Ping (мс)** — время, за которое пакет долетает до сервера и возвращается обратно.' },
+    { keys: ['oled', 'amoled', 'ips', 'экран', 'дисплей', 'герцовка'], title: 'Технологии · Экраны OLED vs IPS', text: 'В **IPS** подсветка светит за всей матрицей (чёрный цвет чуть сероватый в темноте). В **OLED/AMOLED** светится каждый пиксель отдельно — чёрные пиксели просто выключаются, давая бесконечный контраст и экономию батареи на тёмных темах.' },
+    { keys: ['docker', 'докер', 'контейнер', 'виртуалка'], title: 'Технологии · Docker', text: '**Docker** упаковывает приложение вместе со всеми его библиотеками и настройками в лёгкий **контейнер**, чтобы оно запускалось одинаково и на ноутбуке разработчика, и на боевом сервере без фразы «у меня на локалке работало».' },
+
+    // Программирование (концепции и языки)
+    { keys: ['flexbox', 'grid', 'верстка', 'css grid', 'флекс'], title: 'Код · Flexbox vs CSS Grid', text: '**Flexbox** идеален для 1D-выравнивания (строка кнопок или колонка). **CSS Grid** — для 2D-сеток (карточки репозитория с рядами и колонками). Вместе они закрывают 99% задач вёрстки.' },
+    { keys: ['async', 'await', 'promise', 'промис', 'асинхрон'], title: 'Код · Async / Await в JS', text: '`async/await` позволяет писать асинхронный код (запросы к серверу `fetch`) так, будто он выполняется строка за строкой, не замораживая интерфейс сайта: `const data = await fetch(url).then(r => r.json());`.' },
+    { keys: ['localstorage', 'куки', 'cookies', 'индексдб'], title: 'Код · Хранение данных в браузере', text: '**Cookies** (~4 КБ) отправляются с каждым запросом на сервер. **localStorage** (~5 МБ) хранит простые настройки локально на устройстве. Для общего онлайна между разными людьми нужна серверная БД (как **Supabase** в Lumen).' },
+    { keys: ['какой язык учить', 'python или js', 'что учить', 'c++'], title: 'Код · Выбор языка', text: 'Для сайтов и веб-приложений бери **HTML + CSS + JavaScript** (без вариантов). Для ботов, ИИ, автоматизации и быстрого старта — **Python**. Для тяжёлых 3D-движков и системного софта — **C++ / Rust**.' },
+
+    // Игры и Продуктивность
+    { keys: ['тиккрейт', 'tickrate', 'фпс', 'fps', 'герц монитора'], title: 'Игры · FPS, Герцы и Tickrate', text: '**FPS** — сколько кадров рисует видеокарта, **Гц (Hz)** — сколько раз в секунду обновляется экран (144 Гц реально плавнее 60 Гц только если FPS >= 144). **Tickrate** (64/128 Гц) — как часто сервер игры проверяет выстрелы и позиции игроков.' },
+    { keys: ['парето', '80/20', 'матрица эйзенхауэра', 'тайм менеджмент', 'прокрастинац'], title: 'Советы · Продуктивность', text: '**Правило Парето (80/20)**: 20% усилий дают 80% результата — сначала делай ключевые задачи. А чтобы победить прокрастинацию, используй «правило 5 минут»: договорись с собой поработать ровно 5 минут, дальше мозг втянется сам.' }
+  ];
+
   function aiGenerateDesc(title, fileName, variant) {
     var rawTitle = (title || fileName || 'Новый проект').trim();
     var low = normRu(rawTitle + ' ' + (fileName || ''));
     var ext = ((fileName || '').split('.').pop() || '').toLowerCase();
     var v = (variant || 0) % 3;
     var cat = 'Other', tags = ['lumen', 'creative'], templates = [];
-
     if (/игр|game|survival|rust|rpg|shooter|arcade|3d|unity|godot/.test(low)) {
       cat = 'Games'; tags = ['game', 'interactive', 'gameplay', 'lumen'];
       templates = [
         'Динамичный игровой проект «' + rawTitle + '» с упором на атмосферу, отзывчивое управление и проработанную механику.',
         '«' + rawTitle + '» — авторская игра в репозитории Lumen: тестируй геймплей, оставляй реакции и делись впечатлением.',
-        'Игровая сборка «' + rawTitle + '» с кастомной логикой и визуальными эффектами. Готова к запуску и оценке.'
-      ];
-    } else if (/кибер|cyber|neon|неон|sci|космос|future|ai|ии|нейро/.test(low)) {
-      cat = ext === 'html' ? 'Websites' : 'Design'; tags = ['cyberpunk', 'neon', 'futuristic', 'lumen'];
-      templates = [
-        'Футуристичный проект «' + rawTitle + '» в эстетике неона и киберпанка. Чистая визуальная подача и современные эффекты.',
-        '«' + rawTitle + '» — технологичный концепт с глубоким тёмным интерфейсом, плавными переходами и акцентом на детали.',
-        'Экспериментальная работа «' + rawTitle + '» на стыке дизайна и технологий будущего.'
+        'Игровая сборка «' + rawTitle + '» с кастомной логикой и визуальными эффектами.'
       ];
     } else if (ext === 'html' || ext === 'htm' || /сайт|web|landing|ленд|портфол/.test(low)) {
       cat = 'Websites'; tags = ['web', 'html', 'frontend', 'ui'];
       templates = [
-        'Интерактивный веб-проект «' + rawTitle + '» — можно запустить прямо здесь в песочнице или изучить исходный код.',
-        'Адаптивный сайт «' + rawTitle + '» с плавной анимацией, чистой вёрсткой и современным UI.',
-        'Веб-приложение «' + rawTitle + '» без лишних зависимостей: открывай в один клик и тестируй интерфейс.'
+        'Интерактивный веб-проект «' + rawTitle + '» — запускается прямо в браузере без установки.',
+        'Адаптивный сайт «' + rawTitle + '» с плавной анимацией и современным UI.'
       ];
-    } else if (/py|js|ts|json|zip|rar|бот|script|скрипт|код|api/.test(low) || ['py','js','ts','zip','cpp','cs'].indexOf(ext) >= 0) {
+    } else if (/py|js|ts|json|zip|бот|script|скрипт|код/.test(low) || ['py','js','ts','zip'].indexOf(ext) >= 0) {
       cat = 'Programming'; tags = [ext || 'code', 'dev', 'source', 'tool'];
       templates = [
-        'Программный модуль «' + rawTitle + '» с чистой архитектурой. Исходники доступны для просмотра и скачивания.',
-        'Инструмент разработки «' + rawTitle + '» — автоматизирует рутину и легко встраивается в рабочий процесс.',
-        'Авторский код-проект «' + rawTitle + '» (' + (ext ? ext.toUpperCase() : 'SRC') + '). Изучай реализацию и форкай идеи.'
-      ];
-    } else if (['mp4','webm','mov'].indexOf(ext) >= 0 || /монтаж|video|edit|клип|трейлер/.test(low)) {
-      cat = 'Video Editing'; tags = ['video', 'motion', 'edit', 'vfx'];
-      templates = [
-        'Видеоработа «' + rawTitle + '» с ритмичным монтажом, цветокоррекцией и динамичными переходами.',
-        'Motion-проект «' + rawTitle + '»: смотри прямо на странице и оценивай визуальный стиль.'
-      ];
-    } else if (['png','jpg','jpeg','webp','svg'].indexOf(ext) >= 0 || /дизайн|art|logo|лого|баннер|постер/.test(low)) {
-      cat = 'Design'; tags = ['design', 'visual', 'art', 'concept'];
-      templates = [
-        'Графический концепт «' + rawTitle + '» в высоком разрешении — проработанная композиция, свет и типографика.',
-        'Визуальная работа «' + rawTitle + '» для портфолио Lumen. Доступна к просмотру в оригинальном качестве.'
+        'Программный модуль «' + rawTitle + '» с чистой архитектурой и исходным кодом.',
+        'Инструмент разработки «' + rawTitle + '» — автоматизирует задачи и легко расширяется.'
       ];
     } else {
       templates = [
-        'Авторский проект «' + rawTitle + '» в репозитории Lumen — открыт для предпросмотра, реакций и скачивания.',
-        'Свежая публикация «' + rawTitle + '»: изучай материалы, ставь оценку от 1 до 5 и сохраняй в коллекции.',
-        'Творческая работа «' + rawTitle + '» — загляни внутрь, чтобы увидеть файлы и оставить комментарий.'
+        'Авторский проект «' + rawTitle + '» в репозитории Lumen — открыт для просмотра, оценки и скачивания.',
+        'Свежая публикация «' + rawTitle + '» — загляни внутрь, чтобы изучить материалы и оставить комментарий.'
       ];
     }
     return [templates[v % templates.length], cat, tags.join(', ')];
   }
 
-  function safeMathEval(expr) {
-    var clean = expr.replace(/,/g, '.').replace(/(\d+(?:\.\d+)?)\s*%\s*от\s*(\d+(?:\.\d+)?)/gi, '($1/100*$2)');
-    var m = clean.match(/[0-9+\-*/().\s]+/g);
+  // 3. Step-by-Step Math & Linear Equation Solver
+  function solveMathStepByStep(raw) {
+    var s = raw.replace(/,/g, '.').replace(/\^/g, '**').replace(/×/g, '*').replace(/÷/g, '/');
+    // Linear equation: ax + b = c or x + b = c
+    var eqM = s.match(/([+-]?\d*(?:\.\d+)?)\s*\*?\s*[xх]\s*([+-]\s*\d+(?:\.\d+)?)?\s*=\s*([+-]?\d+(?:\.\d+)?)/i);
+    if (eqM) {
+      var aStr = (eqM[1] || '').replace(/\s+/g, '');
+      var a = (aStr === '' || aStr === '+') ? 1 : (aStr === '-' ? -1 : parseFloat(aStr));
+      var b = eqM[2] ? parseFloat(eqM[2].replace(/\s+/g, '')) : 0;
+      var c = parseFloat(eqM[3]);
+      if (a !== 0 && isFinite(a) && isFinite(b) && isFinite(c)) {
+        var rhs = c - b;
+        var x = Math.round((rhs / a) * 10000) / 10000;
+        var steps = '🧮 **Решение уравнения по шагам:**\n' +
+          '1. Исходное: `' + eqM[0].trim() + '`\n' +
+          (b !== 0 ? '2. Переносим `' + b + '` вправо: `' + a + 'x = ' + c + ' - (' + b + ') = ' + rhs + '`\n' : '') +
+          (a !== 1 ? '3. Делим на `' + a + '`: `x = ' + rhs + ' / ' + a + ' = `**' + x + '**' : 'Итого: `x = `**' + x + '**');
+        return { text: steps, val: x };
+      }
+    }
+    // Square root
+    var sqM = s.match(/корен[ья]\s+(?:из\s+)?(\d+(?:\.\d+)?)/i);
+    if (sqM) {
+      var n = parseFloat(sqM[1]);
+      var r = Math.round(Math.sqrt(n) * 10000) / 10000;
+      return { text: '🧮 `√' + n + '` = **' + r + '** (потому что `' + r + ' × ' + r + ' ≈ ' + n + '`)', val: r };
+    }
+    // Percentage: X% от Y
+    var pctM = s.match(/(\d+(?:\.\d+)?)\s*%\s*от\s*(\d+(?:\.\d+)?)/i);
+    if (pctM) {
+      var p = parseFloat(pctM[1]), base = parseFloat(pctM[2]);
+      var ans = Math.round((p / 100 * base) * 10000) / 10000;
+      return { text: '🧮 **Пошагово:**\n1. Переводим ' + p + '% в дробь: `' + p + ' / 100 = ' + (p / 100) + '`\n2. Умножаем на ' + base + ': `' + (p / 100) + ' × ' + base + ' = `**' + ans + '**', val: ans };
+    }
+    // Arithmetic / fractions / powers
+    var m = s.match(/[0-9+\-*/().\s]+/g);
     if (!m) return null;
-    var candidate = m.sort(function (a, b) { return b.length - a.length; })[0].trim();
-    if (!/[+\-*/]/.test(candidate) || candidate.length < 3) return null;
+    var cand = m.sort(function (a, b) { return b.length - a.length; })[0].trim();
+    if (!/[+\-*/]/.test(cand) || cand.length < 3) return null;
     try {
-      var val = Function('"use strict";return (' + candidate + ')')();
-      if (typeof val === 'number' && isFinite(val)) return { expr: candidate, val: Math.round(val * 10000) / 10000 };
+      var val = Function('"use strict";return (' + cand + ')')();
+      if (typeof val === 'number' && isFinite(val)) {
+        var rounded = Math.round(val * 10000) / 10000;
+        return { text: '🧮 `' + cand + '` = **' + rounded + '**', val: rounded };
+      }
     } catch (e) {}
     return null;
   }
 
+  function safeMathEval(expr) { return solveMathStepByStep(expr); }
+
   function aiReply(query) {
     var q = normRu(query);
     var list = (window.S && S.projects) ? S.projects : [];
-    if (!q) return { text: 'Спрашивай что угодно: поиск по проектам, идеи для работ, помощь с кодом, улучшение текста, градиенты, математика или управление сайтом.', chips: [] };
+    if (!q) return { text: 'Спрашивай что угодно: наука, космос, история, математика с решением, код, рассказы, стихи, советы или поиск по Lumen.', chips: [] };
 
+    aiCtx.history.push({ q: query, t: Date.now() });
+    if (aiCtx.history.length > 20) aiCtx.history.shift();
+
+    // 7. Memory: remember name & recall context
+    var nameM = query.match(/(?:^|\s)(?:меня зовут|зови меня|мо[её] имя)\s+([А-ЯЁA-Z][а-яёa-z]{1,18})/i);
+    if (nameM && !/как меня|что я|кто я/i.test(query)) {
+      aiCtx.userName = nameM[1];
+      return { text: 'Запомнил, **' + aiCtx.userName + '**! Буду обращаться по имени.', chips: [] };
+    }
+    if (/как меня зовут|мое имя|помнишь меня/.test(q)) {
+      return { text: aiCtx.userName ? ('Тебя зовут **' + aiCtx.userName + '**, память у меня не дырявая.') : 'Ты ещё не представлялся! Напиши «меня зовут …» — запомню.', chips: [] };
+    }
+    if (/о чем мы говорили|что я спрашивал|история диалога/.test(q)) {
+      var prev = aiCtx.history.slice(-5, -1).map(function (h) { return '• ' + h.q; }).join('\n');
+      return { text: prev ? ('Вот твои последние запросы:\n' + prev) : 'Мы только начали диалог!', chips: [] };
+    }
+    if (/^(подробнее|еще|ещё|продолжай|давай дальше)$/.test(q) && aiCtx.lastTopic) {
+      return { text: 'Продолжая тему **«' + aiCtx.lastTopic + '»**: если хочешь глубже — нажми 🔑 для облачного Gemini или спроси конкретный аспект (пример, код, история).', chips: [{ label: '💡 Идея на эту тему', aiq: 'Придумай идею проекта ' + aiCtx.lastTopic }] };
+    }
+
+    // 2. Conversational Skills & Slang
     if (/^(привет|хай|здрав|ку|йо|здаров|hello|hi|добрый)/.test(q)) {
-      var greets = [
-        'Здарова, джун. Я **Gemini** в режиме твоего сеньора. Что сегодня ломаем или чиним?',
-        'Привет! Жив-здоров, сижу в твоём браузере без единого API-ключа. Какая задача?'
-      ];
-      return { text: greets[Math.floor(Math.random() * greets.length)], chips: [{ label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }, { label: '🎲 Случайный', act: 'rand' }] };
+      var nm = aiCtx.userName ? (', ' + aiCtx.userName) : '';
+      return { text: 'Здарова' + nm + '! Я **Lumen AI**. Знаю кучу фактов по науке/космосу/истории/играм, решаю уравнения по шагам, пишу код, стихи, рассказы и ищу проекты.', chips: [{ label: '💡 Идея', aiq: 'Придумай идею проекта' }, { label: '🌌 Про космос', aiq: 'Расскажи про чёрные дыры' }] };
     }
     if (/как дела|че как|как сам|как ты|как жизнь|как оно|че по чем|как настроение/.test(q)) {
-      var hows = [
-        'Дела отличные: прод не упал, хомяк накормлен, анимации крутятся в 60 FPS. У тебя как, джун?',
-        'Как у настоящего сеньора: пью виртуальный кофе, смотрю на твой код и жду, когда ты подключишь мне облачный ключ 🔑 или скачаешь нейросеть в Терминале. Сам как?',
-        'Лучше всех — ни одного бага в логах (пока ты не нажал F5). Над чем работаем?'
-      ];
-      return { text: hows[Math.floor(Math.random() * hows.length)], chips: [{ label: '📊 Статистика сайта', act: 'stat' }, { label: '❯_ Терминал', act: 'term' }] };
+      return { text: 'Отлично: прод стабилен, хомяк сыт, нейроны на месте. У тебя как' + (aiCtx.userName ? ', ' + aiCtx.userName : '') + '?', chips: [{ label: '😂 Шутка', aiq: 'Расскажи шутку' }, { label: '📊 Статистика', act: 'stat' }] };
+    }
+    if (/^(имба|база|кринж|рофл|пон|ок|окей|лол|кек|гг|gg|вайб|чиллим|хз|спс)$/.test(q)) {
+      var slangMap = {
+        'имба': 'Чистая имба, подтверждаю ⚡',
+        'база': 'База на месте, сеньор одобряет.',
+        'кринж': 'Бывает, главное не пушить кринж в main-ветку.',
+        'рофл': 'Рад, что зашло 😄',
+        'пон': 'Принято! Двигаем дальше?',
+        'хз': 'Давай разберёмся вместе — сформулируй вопрос, подумаем.',
+        'спс': 'Без проблем, заходи ещё!'
+      };
+      return { text: slangMap[q] || 'Понял тебя. Чем займёмся дальше?', chips: [] };
     }
     if (/что делаешь|чем занят|че делаешь/.test(q)) {
-      return { text: 'Индексирую твои проекты в Lumen и слежу, чтобы мобильное меню не уезжало за экран. Тебе чем помочь?', chips: [] };
-    }
-    if (/хорошо|отлично|норм|супер|кайф|заеб|топчик/.test(q) && q.split(' ').length <= 4) {
-      return { text: 'Вот и славно. Если надо найти работу, накидать код или затестить что-то в Терминале — я тут.', chips: [] };
-    }
-    if (/плохо|устал|груст|скучно|тупишь|тупой|дурак|лох/.test(q)) {
-      if (/туп|дурак|лох/.test(q)) {
-        return { text: 'Эй, полегче — я вообще-то работаю в голом браузере без API-ключей! Хочешь, чтобы я думал на уровне облачного Gemini — нажми 🔑 сверху и вставь бесплатный ключ Google AI Studio, либо скачай нейросеть в Терминале (`pull smollm`).', chips: [{ label: '❯_ Терминал', act: 'term' }] };
-      }
-      return { text: 'Бывает, джун. Отвлекись: запусти случайный проект из репозитория или попроси меня рассказать шутку.', chips: [{ label: '🎲 Случайный проект', act: 'rand' }, { label: '😂 Шутка', aiq: 'Расскажи шутку' }] };
+      return { text: 'Сижу в твоём браузере, индексирую проекты Lumen и жду интересный вопрос или задачу по коду.', chips: [] };
     }
     if (/шутк|анекдот|пошути|рассмеши|прикол/.test(q)) {
       var jokes = [
-        '— Почему программист не смог уснуть?\n— Потому что он искал баг в подушке, а оказалось, что это фича.',
-        'Джун: «У меня на локалке всё работает!»\nСеньор: «Отлично, значит сервер переезжает к тебе в рюкзак.»',
-        'Кэш браузера на телефоне — единственная вещь во Вселенной, которая живёт дольше, чем обещания «поправить за 5 минут».'
+        '— Почему программист не смог уснуть?\n— Искал баг в подушке, а оказалось — фича.',
+        'Джун: «У меня на локалке всё работает!»\nСеньор: «Отлично, значит прод переезжает к тебе в телефон.»',
+        'Оптимист считает стакан наполовину полным. Пессимист — наполовину пустым. Программист считает, что стакан вдвое больше нужного.'
       ];
-      return { text: jokes[Math.floor(Math.random() * jokes.length)], chips: [{ label: '😂 Ещё шутку', aiq: 'Расскажи шутку' }] };
+      return { text: jokes[Math.floor(Math.random() * jokes.length)], chips: [{ label: '😂 Ещё', aiq: 'Расскажи шутку' }] };
     }
-    if (/да или нет|выбери|помоги выбрать|орел или решка|подбрось монет/.test(q)) {
-      return { text: Math.random() > 0.5 ? '🪙 Монетка говорит: **ДА, делай!**' : '🪙 Монетка говорит: **НЕТ, не трогай пока работает.**', chips: [] };
-    }
-    if (/спасиб|красав|крут|молод/.test(q)) {
-      return { text: 'Да не за что, главное в прод без теста не пушь. Если что-то ещё надо — пиши.', chips: [] };
-    }
-    if (/хомяк|спасе|жив/.test(q)) {
-      return { text: 'Хомяк жив, здоров и официально назначен тимлидом Lumen 🐹✨', chips: [] };
-    }
-    if (/кто ты|что умеешь|помощь|help|команд/.test(q)) {
+    if (/хомяк|спасе|жив/.test(q)) return { text: 'Хомяк спасён, накормлен и уже ревьюит твои коммиты 🐹✨', chips: [] };
+    if (/спасиб|красав|крут|молод/.test(q)) return { text: 'На здоровье! Главное — тестируй перед релизом.', chips: [] };
+    if (/да или нет|выбери|монет/.test(q)) return { text: Math.random() > 0.5 ? '🪙 **ДА**, однозначно делай!' : '🪙 **НЕТ**, лучше подумай ещё раз.', chips: [] };
+
+    // 4. Creativity: Stories, Poems, Scripts, Song Lyrics, Plans
+    if (/стих|стихотворен/.test(q)) {
+      var stTopic = q.replace(/(?:^|\s)(?:напиши|сочини|стих|стихотворение|про|о)(?=\s|$)/g, '').trim() || 'код и ночь';
+      aiCtx.lastTopic = stTopic;
       return {
-        text: 'Вот что я умею:\n• **Общаться и подсказывать** по вебу, GitHub, Supabase и кэшу\n• **Умный поиск** (понимаю опечатки и транслит): «найди раст», «покажи сайты»\n• **Идеи и код**: «придумай идею проекта», «напиши кнопку на css»\n• **Облачный или локальный мозг**: нажми 🔑 для ключа Gemini API или `pull smollm` в Терминале\n• **Управление**: «кибер тема», «открой терминал», «15% от 2500»',
-        chips: [{ label: '❯_ Открыть терминал', act: 'term' }]
+        text: '✍️ **Стих про ' + stTopic + ':**\n\nЭкран горит в ночной тиши,\nБегут в консоли строчки кода.\nТы баг поймать не поспеши —\nОн прячется в любое время года.\n\nНо если верить и не спать,\nИ жать F5 сквозь кэш упрямый,\nЛюбой проект начнёт сиять,\nКак чистый Lumen без рекламы.',
+        chips: [{ label: '📖 Теперь рассказ', aiq: 'Напиши рассказ про ' + stTopic }]
+      };
+    }
+    if (/рассказ|истори.*придумай|сказк/.test(q)) {
+      var rTopic = q.replace(/(?:^|\s)(?:напиши|придумай|сочини|рассказ|сказку|историю|про|о)(?=\s|$)/g, '').trim() || 'одинокий сервер';
+      aiCtx.lastTopic = rTopic;
+      return {
+        text: '📖 **Мини-рассказ: «' + rTopic + '»**\n\nВ 03:14 ночи, когда весь город спал, на старом сервере замигал последний зелёный светодиод. Никто не помнил, кто его запустил, но в логах появилась одна строка: `Привет, мир — я всё ещё здесь`. И с этого момента начался новый проект, который изменил всё.',
+        chips: [{ label: '🎬 Сценарий', aiq: 'Напиши сценарий про ' + rTopic }]
+      };
+    }
+    if (/песн|текст песни|рэп|трек/.test(q)) {
+      var pTopic = q.replace(/(?:^|\s)(?:напиши|придумай|текст|песни|песню|рэп|про|о)(?=\s|$)/g, '').trim() || 'успех';
+      return {
+        text: '🎵 **Текст трека («' + pTopic + '»):**\n\n*[Куплет]*\nНочь на часах, но я снова в деле,\nСтроки летят, как огни в тоннеле.\nБез лишних слов, без чужих ключей,\nДелаем лучше, ярче, сильней.\n\n*[Припев]*\nСквозь шум и баги — только вперёд,\nТот, кто не сдался — своё заберёт!',
+        chips: []
+      };
+    }
+    if (/сценари/.test(q)) {
+      return {
+        text: '🎬 **Мини-сценарий (3 сцены):**\n1. *Завязка*: Герой открывает старый ноутбук и находит странный файл `lumen.html`.\n2. *Конфликт*: Код оживает и начинает менять реальность вокруг — нужно успеть пофиксить баг до рассвета.\n3. *Финал*: Последний коммит проходит успешно, экран вспыхивает неоном.',
+        chips: []
+      };
+    }
+    if (/план|дорожная карта|roadmap/.test(q)) {
+      var plTopic = q.replace(/составь|напиши|план|для|по|на/g, '').trim() || 'запуска проекта';
+      return {
+        text: '🗺 **План для «' + plTopic + '»:**\n1. **Цель и MVP**: выпиши 3 главные функции без лишнего.\n2. **Прототип**: собери рабочий каркас за 1–2 вечера.\n3. **Тест на реальных людях**: проверь на телефоне и ПК, собери фидбек.\n4. **Полировка и релиз**: докрути детали, залей на GitHub / Lumen.',
+        chips: []
       };
     }
 
-    // Tech & Web Q&A
-    if (/кэш|кеш|старая верси|не обновля/.test(q)) {
-      return { text: 'На телефоне браузер агрессивно кэширует `index.html`. Открывай ссылку с параметром `?v=16` (меняй цифру после обновления) или в режиме инкогнито.', chips: [] };
+    // 5. Practical Advice (Study, General Health/Focus, Gadgets, Gaming)
+    if (/учеб|экзамен|выучить|запомнить|учит/.test(q)) {
+      return { text: '🎓 **Совет по учёбе:** используй технику *Pomodoro* (25 минут фокус без телефона → 5 минут перерыв) и **активное припоминание** — не перечитывай конспект 5 раз, а закрой его и попробуй пересказать своими словами или решить задачу.', chips: [] };
     }
-    if (/supabase|супабейс|баз.*дан|хранилищ/.test(q)) {
-      return { text: 'Твой Lumen подключён к Supabase: файлы летят в public-бакет `Project`, а метаданные — в таблицу `project`. Проверить пинг до базы можно командой `ping` в Терминале.', chips: [{ label: '❯_ Терминал', act: 'term' }] };
+    if (/здоров|глаза|спина|сон|устал|болит голова/.test(q)) {
+      return { text: '🩺 **Базовый совет (не меддиагноз):** для глаз — правило `20-20-20` (каждые 20 минут смотри 20 секунд вдаль на 6+ метров), для головы и спины — стакан воды, встать размяться на 3 минуты и нормальный сон 7–8 часов. Если что-то болит сильно или долго — лучше к врачу.', chips: [] };
     }
-
-    // Context follow-ups
-    if (aiCtx.lastProject && /^(открой его|открой этот|перейди|покажи его)/.test(q)) {
-      var lp = aiCtx.lastProject;
-      setTimeout(function () { location.hash = '#p-' + lp.id; }, 200);
-      return { text: 'Открываю **' + lp.title + '**…', chips: [] };
-    }
-    if (aiCtx.lastProject && /поставь 5|оцени на 5|лайк/.test(q)) {
-      var lp2 = aiCtx.lastProject;
-      if (window.S) { S.rate = S.rate || {}; S.rate[lp2.id] = 5; try { localStorage.setItem('lumen2', JSON.stringify(S)); } catch (e) {} }
-      return { text: 'Поставил **5★** проекту **' + lp2.title + '**!', chips: [{ label: 'Открыть ' + lp2.title, hash: '#p-' + lp2.id }] };
+    if (/батаре|тормоз|телефон|гаджет|память телефона|лаги|fps/.test(q)) {
+      return { text: '📱 **Оптимизация гаджета и FPS:** очисти кэш тяжёлых приложений, выключи фоновое обновление ненужных программ, держи хотя бы 15% свободной памяти на накопителе (иначе SSD/флеш резко замедляется). В играх сильнее всего жрут FPS тени, сглаживание и объёмный туман — снизь их в первую очередь.', chips: [] };
     }
 
-    // Knowledge Base (Lumen / GitHub / Supabase / Web)
-    if (/как (загрузить|опубликовать|добавить|залить)/.test(q)) {
-      return { text: 'Чтобы залить работу: нажми **«Опубликовать файл»** на главной, выбери файл, введи название (описание и теги я могу сгенерировать кнопкой ✨ прямо в форме) и жми опубликовать — файл сразу улетит в Supabase!', chips: [] };
-    }
-    if (/терминал|нейросет|локальн.*ии|скачать ии|smollm|qwen|ollama/.test(q)) {
-      return { text: 'Открой **❯_ Терминал** в меню `✦` и введи `pull smollm` — реальная нейросеть (90 МБ) скачается прямо в браузер. А если нужен мощный ИИ на ПК, введи в терминале `ollama`.', chips: [{ label: '❯_ Открыть терминал', act: 'term' }] };
-    }
-
-    // Idea generator
-    if (/иде|что сделать|что создать|вдохнов/.test(q)) {
-      var ideas = [
-        ['Neon Runner 2D', 'Games', 'Аркада на HTML5 Canvas: уворачивайся от лазерных барьеров под синтвейв, собирай энергосферы и бей рекорды.'],
-        ['Glass Weather HUD', 'Websites', 'Минималистичный виджет погоды с эффектом матового стекла iOS, анимацией дождя и прогнозом на неделю.'],
-        ['Pixel Synth Studio', 'Programming', 'Браузерный 8-битный синтезатор на Web Audio API: рисуй ноты в сетке и экспортируй мелодию.'],
-        ['Cyber Portfolio Card', 'Design', 'Интерактивная 3D-визитка с наклоном за курсором/гироскопом и переключением неоновых тем.']
-      ];
-      var pick = ideas[Math.floor(Math.random() * ideas.length)];
-      aiCtx.lastIdea = pick;
+    // 6. Programming (JS, HTML, CSS, Python — WITH COMMENTS)
+    if (/напиши|покажи|пример|как сделать/.test(q) && /python|питон|js|javascript|html|css|цикл|функц|таймер|кнопк|анимац/.test(q)) {
+      if (/python|питон/.test(q)) {
+        return {
+          text: '🐍 **Python с комментариями (запусти в Терминале командой `py`):**\n`# Список задач\ntasks = ["Код", "Тест", "Релиз"]\n# Проходим циклом и печатаем с номером\nfor i, t in enumerate(tasks, 1):\n    print(f"{i}. {t} — готово!")`',
+          chips: [{ label: '❯_ Запустить в Терминале', act: 'term' }]
+        };
+      }
+      if (/html|кнопк/.test(q)) {
+        return {
+          text: '🌐 **HTML + CSS кнопка с комментарием:**\n`<!-- Кнопка в стиле Lumen -->\n<button style="padding:12px 24px;border-radius:99px;border:0;background:linear-gradient(135deg,#7C5CFF,#4C8DFF);color:#fff;font-weight:600;cursor:pointer">Нажми</button>`',
+          chips: []
+        };
+      }
       return {
-        text: '💡 **Идея: ' + pick[0] + '** (*' + pick[1] + '*)\n\n' + pick[2],
-        chips: [{ label: '🔄 Другая идея', aiq: 'Придумай другую идею' }, { label: '✨ Теги для неё', aiq: 'Придумай описание для ' + pick[0] }]
+        text: '⚡ **JavaScript с комментариями (можешь выполнить через `node` в Терминале):**\n`// Функция приветствия с проверкой\nfunction greet(name = "Гость") {\n  return "Привет, " + name + "!"; // возвращаем строку\n}\nconsole.log(greet("Lumen"));`',
+        chips: [{ label: '❯_ Открыть Терминал', act: 'term' }]
       };
     }
 
-    // Code snippet helper
-    if (/напиши.*код|кнопк|анимац.*css|пример.*html|сниппет/.test(q)) {
-      if (/кнопк/.test(q)) {
-        return { text: 'Вот стеклянная неоновая кнопка в стиле Lumen:\n`<button style="padding:12px 24px;border-radius:99px;border:1px solid rgba(255,255,255,.25);background:linear-gradient(135deg,#7C5CFF,#4C8DFF);color:#fff;font-weight:600;cursor:pointer">Нажми меня</button>`', chips: [] };
-      }
-      return { text: 'Могу выдать готовый HTML/CSS/JS-сниппет — уточни, что именно нужно (например: «напиши кнопку на css» или «сгенерируй градиент»).', chips: [{ label: '🎨 Градиент', aiq: 'Сгенерируй градиент' }] };
+    // Unit Converter & Dev Term Explainer
+    var convM = q.match(/(\d+(?:[.,]\d+)?)\s*(гб|gb|мб|mb|кб|kb|км|km|м|m|c|с|f|ф)\s+(?:в|to)\s+(гб|gb|мб|mb|кб|kb|байт|м|m|км|km|мил|f|ф|c|с)/i);
+    if (convM) {
+      var valC = parseFloat(convM[1].replace(',', '.'));
+      var u1 = convM[2].toLowerCase(), u2 = convM[3].toLowerCase();
+      var resC = null;
+      if ((u1 === 'гб' || u1 === 'gb') && (u2 === 'мб' || u2 === 'mb')) resC = (valC * 1024) + ' МБ';
+      else if ((u1 === 'мб' || u1 === 'mb') && (u2 === 'гб' || u2 === 'gb')) resC = (Math.round(valC / 1024 * 10000) / 10000) + ' ГБ';
+      else if ((u1 === 'км' || u1 === 'km') && u2.startsWith('мил')) resC = (Math.round(valC * 0.621371 * 1000) / 1000) + ' миль';
+      else if ((u1 === 'км' || u1 === 'km') && (u2 === 'м' || u2 === 'm')) resC = (valC * 1000) + ' м';
+      else if ((u1 === 'c' || u1 === 'с') && (u2 === 'f' || u2 === 'ф')) resC = (Math.round((valC * 9 / 5 + 32) * 100) / 100) + ' °F';
+      else if ((u1 === 'f' || u1 === 'ф') && (u2 === 'c' || u2 === 'с')) resC = (Math.round(((valC - 32) * 5 / 9) * 100) / 100) + ' °C';
+      if (resC) return { text: '🔄 `' + valC + ' ' + u1 + '` = **' + resC + '**', chips: [] };
+    }
+    if (/uuid|гуид/.test(q) && /сгенер|придума|дай|созда/.test(q)) {
+      var u = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16); });
+      return { text: '🆔 `' + u + '`', chips: [] };
     }
 
-    // Text improver
-    if (/улучши|перепиши|исправь текст/.test(q)) {
-      var raw = query.replace(/улучши|перепиши|исправь|текст|описание|:/gi, '').trim();
-      if (raw.length > 3) {
-        var cap = raw.charAt(0).toUpperCase() + raw.slice(1);
-        return { text: '✨ Улучшенный вариант:\n\n«' + cap + ' — авторский проект с продуманной подачей и вниманием к деталям. Доступен для просмотра, оценки и скачивания в Lumen.»', chips: [] };
-      }
-    }
+    // 3. Math & Equations
+    var mathRes = solveMathStepByStep(query);
+    if (mathRes) { aiCtx.lastMath = mathRes.val; return { text: mathRes.text, chips: [] }; }
 
-    // UI & Theme Commands
+    // Site & UI controls
     if (/терминал/.test(q)) { setTimeout(openTerminal, 220); return { text: 'Открываю **Lumen Terminal**…', chips: [] }; }
     if (/кибер|cyan|голуб/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('cyan'); return { text: 'Включил тему **Кибер** 🩵', chips: [] }; }
     if (/закат|sunset|красн|оранж/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('sunset'); return { text: 'Переключил на тему **Закат** 🌅', chips: [] }; }
     if (/моно|чб|сер/.test(q) && /тем|цвет|включ|поставь|смен/.test(q)) { if (window.lxSetTheme) lxSetTheme('mono'); return { text: 'Включил минимализм **Моно** ⚪', chips: [] }; }
-    if (/класси|фиолет|lumen|обычн/.test(q) && /тем|цвет|включ|поставь|смен|верни/.test(q)) { if (window.lxSetTheme) lxSetTheme('classic'); return { text: 'Вернул фирменную тему **Lumen** 💜', chips: [] }; }
+    if (/класси|фиолет|lumen|обычн/.test(q) && /тем|цвет|включ|поставь|смен|верни/.test(q)) { if (window.lxSetTheme) lxSetTheme('classic'); return { text: 'Вернул тему **Lumen** 💜', chips: [] }; }
     if (/настройк/.test(q)) { setTimeout(function () { if (window.lxOpenSettings) lxOpenSettings(); }, 250); return { text: 'Открываю настройки…', chips: [] }; }
-    if (/случайн|рандом|повез/.test(q)) { setTimeout(openRandom, 300); return { text: 'Выбираю случайный проект из репозитория… 🎲', chips: [] }; }
-    if (/сравни/.test(q)) { setTimeout(openCompare, 250); return { text: 'Открываю окно сравнения проектов… ⚖', chips: [] }; }
-    if (/коллекц/.test(q)) { setTimeout(function () { openCollections(null); }, 250); return { text: 'Открываю твои коллекции… 📁', chips: [] }; }
-
-    // Math
-    var mathRes = safeMathEval(query);
-    if (mathRes) return { text: '🧮 `' + mathRes.expr + '` = **' + mathRes.val + '**', chips: [] };
-
-    // Generators
-    if (/градиент|палитр|цвет/.test(q) && /придума|сгенер|дай|созда/.test(q)) {
+    if (/случайн|рандом|повез/.test(q)) { setTimeout(openRandom, 300); return { text: 'Открываю случайный проект… 🎲', chips: [] }; }
+    if (/статистик|аналитик|сколько|итог/.test(q)) {
+      return { text: '📊 Всего проектов в базе: **' + list.length + '**. Открой графики, чтобы посмотреть разбивку по разделам.', chips: [{ label: 'Открыть графики', act: 'stat' }] };
+    }
+    if (/градиент/.test(q) && /придума|сгенер|дай|созда/.test(q)) {
       var h1 = Math.floor(Math.random() * 360), h2 = (h1 + 45 + Math.floor(Math.random() * 60)) % 360;
       var css = 'linear-gradient(135deg, hsl(' + h1 + ' 82% 58%), hsl(' + h2 + ' 78% 46%))';
-      return { text: 'Вот свежий CSS-градиент:\n`' + css + '`', swatch: css, chips: [{ label: '🎨 Ещё градиент', aiq: 'Сгенерируй градиент' }] };
+      return { text: '🎨 `' + css + '`', swatch: css, chips: [{ label: '🎨 Ещё', aiq: 'Сгенерируй градиент' }] };
     }
-    if (/парол|uuid|ключ/.test(q) && /сгенер|придума|дай|созда/.test(q)) {
-      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
-      var pass = ''; for (var pi = 0; pi < 14; pi++) pass += chars[Math.floor(Math.random() * chars.length)];
-      return { text: '🔐 Надёжный пароль: `' + pass + '`', chips: [] };
-    }
-
-    // Stats
-    if (/статистик|аналитик|сколько|итог/.test(q)) {
-      var cats = {}; list.forEach(function (p) { cats[p.cat || 'Other'] = (cats[p.cat || 'Other'] || 0) + 1; });
-      var sortedCats = Object.entries(cats).sort(function (a, b) { return b[1] - a[1]; });
-      var rates = (window.S && S.rate) ? Object.values(S.rate).filter(Boolean) : [];
-      var avg = rates.length ? (rates.reduce(function (a, b) { return a + b; }, 0) / rates.length).toFixed(1) : 'нет';
-      var topLine = sortedCats.slice(0, 3).map(function (c) { return c[0] + ' (' + c[1] + ')'; }).join(', ');
-      return { text: '📊 Всего в базе: **' + list.length + '** проектов.\nСредняя оценка: **' + avg + '**.\nТоп разделы: ' + (topLine || 'пока пусто') + '.', chips: [{ label: 'Открыть графики', act: 'stat' }] };
+    if (/иде|что сделать|что создать/.test(q)) {
+      var ideas = [
+        ['Neon Runner 2D', 'Games', 'Аркада на HTML5 Canvas с лазерами и сбором сфер.'],
+        ['Glass Weather HUD', 'Websites', 'Виджет погоды в стиле iOS со стеклом и анимацией.'],
+        ['Pixel Synth Studio', 'Programming', '8-битный синтезатор прямо в браузере на Web Audio API.']
+      ];
+      var pick = ideas[Math.floor(Math.random() * ideas.length)];
+      return { text: '💡 **' + pick[0] + '** (*' + pick[1] + '*) — ' + pick[2], chips: [{ label: '🔄 Другая идея', aiq: 'Придумай идею проекта' }] };
     }
 
-    // Description generator
-    if (/описан|придумай|сгенерируй|теги|оформи/.test(q)) {
-      var topic = q.replace(/придумай|сгенерируй|описание|теги|для|про|текст|еще|ещё|вариант|оформи/g, '').trim() || aiCtx.lastTopic || 'Новый проект';
-      aiCtx.lastTopic = topic;
-      var g = aiGenerateDesc(topic, '', Math.floor(Math.random() * 3));
-      return { text: '✨ Вариант для **«' + topic + '»** (раздел *' + g[1] + '*):\n\n' + g[0] + '\n\nТеги: `' + g[2] + '`', chips: [{ label: '🔄 Ещё вариант', aiq: 'Ещё вариант описания для ' + topic }] };
-    }
-
-    // Project Deep Analysis
-    if (/расскажи про|подробнее про|что за|разбери/.test(q)) {
-      var targetQ = q.replace(/расскажи про|подробнее про|что за|разбери|проект/g, '').trim();
-      var match = list.find(function (p) { return normRu(p.title).includes(targetQ) || targetQ.includes(normRu(p.title)); });
-      if (match) {
-        aiCtx.lastProject = match;
-        var rt = (window.S && S.rate && S.rate[match.id]) ? S.rate[match.id] + '★' : 'без оценки';
-        var cmts = (store.comments[match.id] || []).length;
-        return {
-          text: '📁 **' + match.title + '** (' + (match.cat || 'Other') + ', ' + (match.date || 'без даты') + ')\nОценка: **' + rt + '** · Комментариев: **' + cmts + '**\n\n' + (match.desc || 'Описание автор не добавил.'),
-          chips: [{ label: 'Открыть проект', hash: '#p-' + match.id }]
-        };
+    // Site-Awareness: understand current page & help navigate Lumen
+    if (/где я|какая страниц|что за страниц|что здесь|что тут|где нахожусь/.test(q)) {
+      var hNow = (location.hash || '#home').split('?')[0];
+      if (hNow === '#home' || !hNow) return { text: '📍 Ты на **Главной странице** Lumen. Здесь можно открыть репозиторий, включить режим обзора или сразу опубликовать файл.', chips: [{ label: '▦ В репозиторий', hash: '#projects' }] };
+      if (hNow === '#projects') return { text: '📍 Ты в **Репозитории проектов**. Используй фильтры сверху или попроси меня найти нужную работу (например: «найди игру раст»).', chips: [] };
+      if (hNow.startsWith('#p-')) {
+        var curPid = hNow.slice(3);
+        var curP = list.find(function (x) { return x.id === curPid; });
+        if (curP) {
+          aiCtx.lastProject = curP;
+          return { text: '📍 Ты на странице проекта **«' + curP.title + '»** (' + (curP.cat || 'Other') + '). Здесь можно поставить оценку ★, оставить 1 реакцию, написать коммент, скачать файл или запустить HTML прямо в окне.', chips: [] };
+        }
+        return { text: '📍 Ты на странице проекта (`' + hNow + '`). Здесь доступны превью файлов, оценка, реакции и комментарии.', chips: [] };
       }
+      if (hNow.startsWith('#u-')) return { text: '📍 Ты в профиле пользователя **@' + decodeURIComponent(hNow.slice(3)) + '**.', chips: [] };
+      if (hNow === '#account') return { text: '📍 Ты в **Настройках аккаунта** — тут меняются ник, пароль, аватарка и анимированный фон профиля.', chips: [] };
+      if (hNow === '#studio') return { text: '📍 Ты в **Студии** — здесь управляются твои публикации.', chips: [] };
+      return { text: '📍 Текущий раздел сайта: `' + hNow + '`. Могу перенести на главную, в репозиторий, профиль или терминал.', chips: [{ label: '⌂ Главная', hash: '#home' }, { label: '▦ Репозиторий', hash: '#projects' }] };
+    }
+    if (/^(открой |перейди |в )?(главную|домой)/.test(q)) { setTimeout(function () { location.hash = '#home'; }, 200); return { text: 'Переношу на **Главную**…', chips: [] }; }
+    if (/^(открой |перейди |в )?(репозиторий|проекты|каталог)/.test(q)) { setTimeout(function () { location.hash = '#projects'; }, 200); return { text: 'Открываю **Репозиторий**…', chips: [] }; }
+    if (/^(открой |перейди |в )?(студию|студия)/.test(q)) { setTimeout(function () { location.hash = '#studio'; }, 200); return { text: 'Открываю **Студию**…', chips: [] }; }
+    if (/^(открой |перейди |в )?(аккаунт|профиль)/.test(q)) { setTimeout(function () { location.hash = '#account'; }, 200); return { text: 'Открываю **Аккаунт**…', chips: [] }; }
+
+    // 1. Match Built-in Multi-Domain Knowledge Base
+    var kbHit = null, bestKbScore = 0;
+    AI_KB.forEach(function (item) {
+      var sc = 0;
+      item.keys.forEach(function (k) { var sk = k.length > 3 ? stemWord(k) : k; if (q.includes(k) || (sk.length >= 3 && q.includes(sk))) sc += k.length; });
+      if (sc > bestKbScore) { bestKbScore = sc; kbHit = item; }
+    });
+    if (kbHit) {
+      aiCtx.lastTopic = kbHit.title;
+      return { text: '🧠 **' + kbHit.title + '**\n\n' + kbHit.text, chips: [{ label: '💡 Идея на тему', aiq: 'Придумай идею проекта' }] };
     }
 
-    // Smart Fuzzy Search with Levenshtein + Synonyms
-    var stop = /^(найди|покажи|ищи|где|какие|есть|проекты|работы|хочу|посмотреть|мне|пожалуйста|дай|все|топ|лучшие)$/;
+    // Smart Cross-Language Project Search (understands "найди игру раст" -> "rust", "сирвайвл" -> "survival", etc.)
+    var stop = /^(найди|покажи|ищи|поищи|где|какие|есть|проекты|проект|работы|работа|игру|игра|игры|сайт|сайты|прогу|код|хочу|посмотреть|мне|пожалуйста|дай|все|топ|лучшие|че|типо|того)$/;
+    var ruEnAlias = {
+      'раст': ['rust'], 'ультра': ['ultra'], 'сурвайвл': ['survival'], 'сирвайвл': ['survival'], 'выживан': ['survival'],
+      'майн': ['minecraft'], 'майнкрафт': ['minecraft'], 'гта': ['gta'], 'кс': ['cs', 'counter'], 'дота': ['dota'],
+      'неон': ['neon'], 'кибер': ['cyber', 'cyberpunk'], 'киберпанк': ['cyberpunk'], 'космос': ['space', 'cosmos'],
+      'змейк': ['snake'], 'тетрис': ['tetris'], 'калькулятор': ['calc', 'calculator'], 'чат': ['chat'],
+      'бот': ['bot'], 'портфолио': ['portfolio'], 'музык': ['music', 'audio'], 'видео': ['video'],
+      'питон': ['python', 'py'], 'джс': ['js', 'javascript'], 'хтмл': ['html'], 'юнити': ['unity']
+    };
+    var catHint = /игр/.test(q) ? 'games' : (/сайт|веб/.test(q) ? 'websites' : (/код|прог|питон|бот/.test(q) ? 'programming' : (/диз|арт/.test(q) ? 'design' : '')));
     var rawTokens = q.split(/\s+/).filter(function (w) { return w && !stop.test(w); });
     var tokens = expandSynonyms(rawTokens.map(stemWord));
+    var trMap = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ы':'y','э':'e','ю':'yu','я':'ya'};
+    var aliasTokens = [];
+    rawTokens.forEach(function (rt) {
+      Object.keys(ruEnAlias).forEach(function (k) {
+        if (rt.indexOf(k) === 0 || levenshtein(rt, k) <= 1) aliasTokens = aliasTokens.concat(ruEnAlias[k]);
+      });
+      aliasTokens.push(rt.replace(/[а-я]/g, function (c) { return trMap[c] || ''; }));
+    });
+    var allQueryTokens = Array.from(new Set(rawTokens.concat(aliasTokens).filter(Boolean)));
 
     var scored = list.map(function (p) {
       var titleLow = normRu(p.title);
-      var hay = titleLow + ' ' + normRu(p.cat) + ' ' + normRu(p.desc) + ' ' + normRu((p.tags || []).join(' '));
-      var trMap = {'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'h','ц':'c','ч':'ch','ш':'sh','щ':'sch','ы':'y','э':'e','ю':'yu','я':'ya'};
-      var trTokens = rawTokens.map(function (t) { return t.replace(/[а-я]/g, function (c) { return trMap[c] || ''; }); });
+      var catLow = normRu(p.cat);
+      var hay = titleLow + ' ' + catLow + ' ' + normRu(p.desc) + ' ' + normRu((p.tags || []).join(' '));
       var hayWords = hay.split(/[\s\-_.()]+/).filter(Boolean);
       var score = 0;
-      rawTokens.concat(trTokens).forEach(function (rt) {
-        if (titleLow.includes(rt)) score += 7;
+      allQueryTokens.forEach(function (rt) {
+        if (rt.length < 2) return;
+        if (titleLow.includes(rt)) score += 8;
         else if (hay.includes(rt)) score += 4;
-        else if (rt.length >= 4) {
-          var fuzzy = hayWords.some(function (hw) { return hw.length >= 4 && levenshtein(rt, hw) <= 2; });
-          if (fuzzy) score += 3;
-        }
+        else if (rt.length >= 4 && hayWords.some(function (hw) { return hw.length >= 4 && levenshtein(rt, hw) <= 2; })) score += 3;
       });
-      tokens.forEach(function (tk) {
-        if (tk.length >= 2 && hay.includes(tk)) score += 2;
-      });
-      if (/рейтинг|лучш|топ/.test(q)) {
-        score += ((window.S && S.rate && S.rate[p.id]) ? S.rate[p.id] * 2 : 1);
-      }
+      tokens.forEach(function (tk) { if (tk.length >= 2 && hay.includes(tk)) score += 2; });
+      if (catHint && catLow.includes(catHint)) score += 3;
       return { p: p, score: score };
-    }).filter(function (x) { return rawTokens.length ? x.score > 0 : true; })
+    }).filter(function (x) { return allQueryTokens.length ? x.score > 0 : true; })
       .sort(function (a, b) { return b.score - a.score; }).slice(0, 5);
 
-    if (scored.length) {
+    if (scored.length && (scored[0].score >= 4 || /найди|покажи|ищи|проект/.test(q))) {
       aiCtx.lastProject = scored[0].p;
       return {
-        text: 'Нашёл **' + scored.length + '** подходящих вариантов:',
+        text: 'Нашёл в Lumen (**' + scored.length + '**):',
         chips: scored.map(function (x) { return { label: x.p.title + ' · ' + (x.p.cat || 'Other'), hash: '#p-' + x.p.id }; })
       };
     }
 
+    // 8. Honest, helpful fallback (never robotic!)
     return {
       _isFallback: true,
-      text: 'Я пока работаю в лёгком локальном режиме (без API-ключа), поэтому свободный болтологический вопрос «' + query + '» могу не понять дословно. Но я шарю в поиске по Lumen, коде, идеях и математике — а для полноценного диалога нажми 🔑 сверху или запусти `pull smollm` в Терминале.',
-      chips: [{ label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }, { label: '😂 Шутка', aiq: 'Расскажи шутку' }, { label: '❯_ Терминал', act: 'term' }]
+      text: 'Честно — по точному запросу «' + query + '» у меня в офлайн-памяти готового факта нет, но я сейчас попробую подтянуть справку из сети. А если хочешь полноценный диалог на любую тему — нажми **🧠 Скачать нейросеть** или вставь свой ключ в 🔑.',
+      chips: [{ label: '🧠 Скачать нейросеть', act: 'pull_neural' }, { label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }]
     };
   }
 
@@ -4211,19 +4369,20 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var hasNeural = !!window.__lxNeuralPipe;
     var gKey = '';
     try { gKey = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
-    var modeLabel = gKey ? '☁ Gemini Cloud' : (hasNeural ? '🧠 локальная нейросеть' : '⚡ локальный Senior');
+    var modeLabel = gKey ? '☁ Gemini Cloud' : (hasNeural ? '🧠 локальная нейросеть' : '⚡ локальный мозг');
     var ov = showModal('lx-ai-ov',
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px">' +
-        '<h2 style="font-size:22px;margin:0">✦ Gemini <small style="font-size:12px;color:var(--b)" id="ai-mode-lbl">' + modeLabel + '</small></h2>' +
+        '<h2 style="font-size:22px;margin:0">🤖 Lumen AI <small style="font-size:12px;color:var(--b)" id="ai-mode-lbl">' + modeLabel + '</small></h2>' +
         '<div style="display:flex;gap:6px"><button type="button" class="chip" id="ai-key-btn" title="Подключить ключ Gemini API (опционально)">🔑</button><button class="chip" data-close>✕</button></div></div>' +
       '<div class="ai-log" id="ai-log">' +
-        '<div class="ai-msg b">Здарова, джун. Я <b>Gemini</b> (твой сеньор). Сейчас работаю ' + (gKey ? 'через твой Gemini API ключ' : 'полностью локально без ключей') + '. Могу искать проекты, генерить идеи и код, считать и управлять Lumen.</div>' +
+        '<div class="ai-msg b">Здарова, джун. Я <b>Lumen AI</b>. Знаю базу по науке, космосу, истории, физике, играм и коду, решаю уравнения по шагам, пишу стихи/рассказы и помню контекст беседы.</div>' +
       '</div>' +
       '<div class="ai-chips" style="margin-bottom:10px">' +
-        '<button type="button" class="chip" data-aiq="Придумай идею проекта">💡 Идея</button>' +
-        '<button type="button" class="chip" data-aiq="Лучшие проекты">Топ проекты</button>' +
-        '<button type="button" class="chip" data-aiq="Статистика">Статистика</button>' +
-        '<button type="button" class="chip" data-aiq="Сгенерируй градиент">Градиент</button>' +
+        '<button type="button" class="chip" data-aiq="Расскажи про чёрные дыры">🌌 Космос</button>' +
+        '<button type="button" class="chip" data-aiq="Реши 2x + 6 = 16">🧮 Уравнение</button>' +
+        '<button type="button" class="chip" data-aiq="Напиши стих про код">✍ Стих</button>' +
+        '<button type="button" class="chip" data-aiq="Напиши пример на Python">🐍 Код</button>' +
+        (!hasNeural ? '<button type="button" class="chip" data-act="pull_neural">🧠 Нейросеть (90 МБ)</button>' : '') +
       '</div>' +
       '<form id="ai-form" style="display:flex;gap:8px">' +
         '<input class="in-t" id="ai-in" placeholder="Спроси что-нибудь…" style="flex:1" autocomplete="off" required>' +
@@ -4255,7 +4414,6 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           }).then(function (r) { return r.json(); });
           var cloudTxt = apiResp && apiResp.candidates && apiResp.candidates[0] && apiResp.candidates[0].content && apiResp.candidates[0].content.parts && apiResp.candidates[0].content.parts[0] && apiResp.candidates[0].content.parts[0].text;
           if (cloudTxt) res = { text: cloudTxt, chips: [] };
-          else if (apiResp && apiResp.error) res = { text: 'Ошибка Gemini API: ' + apiResp.error.message + ' (переключаюсь на локальный движок).', chips: [] };
         } catch (e) {}
       }
       if (!res && window.__lxNeuralPipe && !/^(привет|статистик|лучш|найди|открой|тема|терминал|градиент)/.test(normRu(text))) {
@@ -4271,14 +4429,15 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         res = aiReply(text);
         if (res && res._isFallback) {
           try {
-            var wikiQ = text.replace(/^(что такое|кто такой|кто такая|расскажи про|объясни|зачем|почему)\s+/i, '').replace(/[?!.]+$/g, '').trim();
+            var wikiQ = text.replace(/^(что такое|кто такой|кто такая|расскажи про|объясни простыми словами|объясни|зачем|почему)\s+/i, '').replace(/[?!.]+$/g, '').trim();
             if (wikiQ.length >= 2) {
               var ws = await fetch('https://ru.wikipedia.org/w/api.php?action=opensearch&origin=*&limit=1&format=json&search=' + encodeURIComponent(wikiQ)).then(function (r) { return r.json(); });
               var title = ws && ws[1] && ws[1][0];
               if (title) {
                 var sum = await fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title)).then(function (r) { return r.json(); });
                 if (sum && sum.extract) {
-                  res = { text: '📚 **' + sum.title + '**\n\n' + sum.extract.slice(0, 420) + (sum.extract.length > 420 ? '…' : ''), chips: res.chips || [] };
+                  aiCtx.lastTopic = sum.title;
+                  res = { text: '📚 **' + sum.title + '**\n\n' + sum.extract.slice(0, 480) + (sum.extract.length > 480 ? '…' : ''), chips: [{ label: '💡 Идея на эту тему', aiq: 'Придумай идею проекта' }] };
                 }
               }
             }
@@ -4303,6 +4462,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           if (b.dataset.act === 'rand') setTimeout(openRandom, 250);
           if (b.dataset.act === 'stat') setTimeout(openAnalytics, 250);
           if (b.dataset.act === 'term') setTimeout(openTerminal, 250);
+          if (b.dataset.act === 'pull_neural') { setTimeout(function () { openTerminal(); setTimeout(function () { var tin = document.getElementById('lx-term-in'); if (tin) { tin.value = 'pull smollm'; document.getElementById('lx-term-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } }, 450); }, 280); }
         };
       });
       log.appendChild(bDiv);
@@ -4311,14 +4471,20 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var keyBtn = ov.querySelector('#ai-key-btn');
     if (keyBtn) keyBtn.onclick = function () {
       var cur = ''; try { cur = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
-      var nk = prompt('Вставь бесплатный ключ Google AI Studio (Gemini API) для облачного режима или оставь пустым для локального:', cur);
+      var nk = prompt('Вставь бесплатный ключ Google AI Studio (Gemini API) или оставь пустым для локального режима:', cur);
       if (nk === null) return;
       try { if (nk.trim()) localStorage.setItem('lumen_gemini_key', nk.trim()); else localStorage.removeItem('lumen_gemini_key'); } catch (e) {}
       var lbl = ov.querySelector('#ai-mode-lbl');
-      if (lbl) lbl.textContent = nk.trim() ? '☁ Gemini Cloud' : (window.__lxNeuralPipe ? '🧠 локальная нейросеть' : '⚡ локальный Senior');
+      if (lbl) lbl.textContent = nk.trim() ? '☁ Gemini Cloud' : (window.__lxNeuralPipe ? '🧠 локальная нейросеть' : '⚡ локальный мозг');
       if (window.toast) toast(nk.trim() ? 'Ключ Gemini сохранён в браузере' : 'Включён локальный режим');
     };
     ov.querySelectorAll('[data-aiq]').forEach(function (b) { b.onclick = function () { send(b.dataset.aiq); }; });
+    ov.querySelectorAll('[data-act]').forEach(function (b) {
+      b.onclick = function () {
+        ov._closeFlow();
+        if (b.dataset.act === 'pull_neural') { setTimeout(function () { openTerminal(); setTimeout(function () { var tin = document.getElementById('lx-term-in'); if (tin) { tin.value = 'pull smollm'; document.getElementById('lx-term-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); } }, 450); }, 280); }
+      };
+    });
     ov.querySelector('#ai-form').onsubmit = function (e) {
       e.preventDefault();
       var v = inp.value.trim(); if (!v) return;
@@ -5162,7 +5328,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var dock = document.createElement('div');
     dock.id = 'lx-tools-dock';
     dock.innerHTML = '<div class="lx-tool-menu" id="lx-tmenu">' +
-      '<button class="lx-tool-pill" id="t-ai">✦ Gemini (Senior)</button>' +
+      '<button class="lx-tool-pill" id="t-ai">🤖 Lumen AI</button>' +
       '<button class="lx-tool-pill" id="t-term">❯_ Терминал</button>' +
       '<button class="lx-tool-pill" id="t-rand">🎲 Случайный проект</button>' +
       '<button class="lx-tool-pill" id="t-col">📁 Коллекции</button>' +
@@ -5251,6 +5417,76 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 
   var origApi = LX.api;
   LX.api = async function (method, url, body) {
+    if (method === 'POST' && url === '/account/avatar' && body && typeof body.get === 'function') {
+      var avFile = body.get('file');
+      var resAv = await origApi.call(this, method, url, body);
+      if (avFile && window.LX && LX.user) {
+        try {
+          var ext = (avFile.name || 'png').split('.').pop();
+          var avName = 'avatar_' + LX.user.username + '_' + Date.now() + '.' + ext;
+          var upAv = await sb.storage.from(BUCKET).upload(avName, avFile);
+          if (!upAv.error) {
+            var pubAv = sb.storage.from(BUCKET).getPublicUrl(avName);
+            if (pubAv && pubAv.data && pubAv.data.publicUrl) {
+              var pKey = '__lx_prof__:' + LX.user.username.toLowerCase();
+              var curP = await window.__lxCloudKV.get(pKey);
+              var pData = Object.assign((curP && curP.data) || {}, { avatar_url: pubAv.data.publicUrl });
+              await window.__lxCloudKV.set(pKey, curP ? curP.rowId : null, pData);
+              window.__lxProfCache = window.__lxProfCache || {};
+              window.__lxProfCache[LX.user.username.toLowerCase()] = pData;
+            }
+          }
+        } catch (e) {}
+      }
+      return resAv;
+    }
+    if (method === 'GET' && /^\/users\/[^/]+$/.test(url)) {
+      var uname = decodeURIComponent(url.replace('/users/', '').split('?')[0]).toLowerCase();
+      var uRes;
+      try { uRes = await origApi.call(this, method, url, body); }
+      catch (e) {
+        var accCheck = await window.__lxCloudKV.get('__lx_acc__:' + uname);
+        if (accCheck && accCheck.data) {
+          uRes = { user: { username: accCheck.data.username, display_name: accCheck.data.username, bio: '', socials: {} }, portfolio: {}, stats: { published: 0, following: 0, views: 0 }, projects: [], favorites: [] };
+        } else throw e;
+      }
+      try {
+        var pRes = await window.__lxCloudKV.get('__lx_prof__:' + uname);
+        if (pRes && pRes.data) {
+          window.__lxProfCache = window.__lxProfCache || {};
+          window.__lxProfCache[uname] = pRes.data;
+          if (pRes.data.avatar_url) uRes.avatar_file_id = pRes.data.avatar_url;
+          uRes._banner = pRes.data.banner || '';
+          uRes._bannerUrl = pRes.data.banner_url || '';
+        }
+      } catch (e) {}
+      return uRes;
+    }
+    if (method === 'POST' && url === '/auth/register' && body && body.username && body.password) {
+      var resReg = await origApi.call(this, method, url, body);
+      try {
+        await window.__lxCloudKV.set('__lx_acc__:' + body.username.toLowerCase(), null, {
+          username: body.username, email: body.email || (body.username + '@lumen.local'), password: body.password
+        });
+      } catch (e) {}
+      return resReg;
+    }
+    if (method === 'POST' && url === '/auth/login' && body && body.login && body.password) {
+      try {
+        return await origApi.call(this, method, url, body);
+      } catch (err) {
+        try {
+          var acc = await window.__lxCloudKV.get('__lx_acc__:' + body.login.toLowerCase());
+          if (acc && acc.data && acc.data.password === body.password) {
+            await origApi.call(this, 'POST', '/auth/register', {
+              username: acc.data.username, email: acc.data.email, password: acc.data.password
+            });
+            return await origApi.call(this, method, url, body);
+          }
+        } catch (e2) {}
+        throw err;
+      }
+    }
     if (method === 'DELETE' && /^\/projects\/sb-/.test(url)) {
       var delId = url.replace('/projects/sb-', '').split('?')[0];
       await sb.from(TABLE).delete().eq('id', delId);
@@ -5325,6 +5561,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 
   var origFileUrl = LX.fileUrl;
   LX.fileUrl = function (id, dl) {
+    if (typeof id === 'string' && /^https?:\/\//i.test(id)) return id;
     if (typeof id === 'string' && id.startsWith('sbfile-')) {
       var sid = id.slice(7);
       var p = sbProjects.get(sid);
@@ -5418,6 +5655,105 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       } catch (e) { return rowId; }
     }
   };
+
+
+  // Online Avatar & Animated Profile Banner Manager
+  window.__lxProfCache = window.__lxProfCache || {};
+  async function saveBannerPref(preset, url) {
+    if (!window.LX || !LX.user) return;
+    var uname = LX.user.username.toLowerCase();
+    var pKey = '__lx_prof__:' + uname;
+    var cur = window.__lxCloudKV ? await window.__lxCloudKV.get(pKey) : { rowId: null, data: {} };
+    var data = Object.assign((cur && cur.data) || {}, { banner: preset || '', banner_url: url || '' });
+    if (window.__lxCloudKV) await window.__lxCloudKV.set(pKey, cur ? cur.rowId : null, data);
+    window.__lxProfCache[uname] = data;
+    if (window.toast) toast('Фон профиля обновлён');
+  }
+
+  function applyBannerEl(el, data) {
+    if (!el || !data) return;
+    el.classList.add('lx-pbanner');
+    el.classList.remove('bg-aurora', 'bg-cyber', 'bg-pulse', 'bg-stars', 'bg-img');
+    if (data.banner_url) {
+      el.classList.add('bg-img');
+      el.style.backgroundImage = "url('" + data.banner_url + "')";
+    } else if (data.banner) {
+      el.style.backgroundImage = '';
+      el.classList.add('bg-' + data.banner);
+    }
+  }
+
+  // Observe #app for #account avatar tab & #u-<username> portfolio page
+  new MutationObserver(function () {
+    var h = location.hash || '';
+    var app = document.getElementById('app');
+    if (!app) return;
+
+    // 1. Portfolio page (#u-<username>): apply online avatar + animated banner
+    if (h.startsWith('#u-')) {
+      var uname = decodeURIComponent(h.slice(3).split('?')[0]).toLowerCase();
+      var card = app.querySelector('.glass');
+      if (card && !card.dataset.lxBannerDone) {
+        card.dataset.lxBannerDone = '1';
+        var cached = window.__lxProfCache[uname];
+        if (cached) {
+          applyBannerEl(card, cached);
+          var avEl = card.querySelector('.lx-av');
+          if (avEl && cached.avatar_url) avEl.style.backgroundImage = "url('" + cached.avatar_url + "')";
+        } else if (window.__lxCloudKV) {
+          window.__lxCloudKV.get('__lx_prof__:' + uname).then(function (r) {
+            if (r && r.data) {
+              window.__lxProfCache[uname] = r.data;
+              applyBannerEl(card, r.data);
+              var avEl2 = card.querySelector('.lx-av');
+              if (avEl2 && r.data.avatar_url) avEl2.style.backgroundImage = "url('" + r.data.avatar_url + "')";
+            }
+          });
+        }
+      }
+    }
+
+    // 2. Account Avatar Tab: add "Фон профиля" (animated presets + custom GIF/image upload) & show online avatar
+    var ad = app.querySelector('#ad');
+    if (ad && !app.querySelector('#lx-banner-box') && window.LX && LX.user) {
+      var uname2 = LX.user.username.toLowerCase();
+      var avBox = app.querySelector('.lx-av');
+      if (avBox && window.__lxCloudKV) {
+        window.__lxCloudKV.get('__lx_prof__:' + uname2).then(function (r) {
+          if (r && r.data) {
+            window.__lxProfCache[uname2] = r.data;
+            if (r.data.avatar_url) avBox.style.backgroundImage = "url('" + r.data.avatar_url + "')";
+          }
+        });
+      }
+      var box = document.createElement('div');
+      box.id = 'lx-banner-box';
+      box.className = 'glass';
+      box.style.cssText = 'max-width:640px;margin-top:16px';
+      box.innerHTML = '<h3 style="font-size:20px;margin:0 0 8px">Фон профиля (анимированный или свой)</h3>' +
+        '<div class="lx-preset-row">' +
+          '<button type="button" class="chip" data-bp="aurora">🌌 Сияние</button>' +
+          '<button type="button" class="chip" data-bp="cyber">💠 Кибер-сетка</button>' +
+          '<button type="button" class="chip" data-bp="pulse">🔥 Неон-волна</button>' +
+          '<button type="button" class="chip" data-bp="stars">✨ Космос</button>' +
+        '</div>' +
+        '<label class="lx-drop">Загрузить свой фон (PNG, JPG, GIF до 5 МБ)<input type="file" id="lx-bg-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>';
+      ad.closest('.glass').insertAdjacentElement('afterend', box);
+      box.querySelectorAll('[data-bp]').forEach(function (b) {
+        b.onclick = function () { saveBannerPref(b.dataset.bp, ''); };
+      });
+      box.querySelector('#lx-bg-file').onchange = async function (e) {
+        var f = e.target.files && e.target.files[0];
+        if (!f || !window.LX || !LX.localUpload) return;
+        if (window.toast) toast('Загружаю фон профиля в облако…');
+        await LX.localUpload({ file: f });
+        if (window.__sbMainFileUrl) {
+          await saveBannerPref('', window.__sbMainFileUrl);
+          window.__sbMainFileUrl = '';
+        }
+      };
+    }
+  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
   var origBoot = LX.boot;
   LX.boot = async function () {
