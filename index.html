@@ -803,23 +803,65 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
       const mine = LX.user && p.owner_id === LX.user.id;
       const fav = LX.user && S.favs.includes(p.id);
       const files = p.attachments || [];
-      root.innerHTML = `<div class="glass" style="margin:4vh auto 0;max-width:1000px">
-        <div class="pcover" style="background:${p.legacy_cover ? p.legacy_cover : 'linear-gradient(135deg,#7C5CFF,#4C8DFF)'};height:260px;border-radius:24px;background-size:cover;background-position:center"></div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:20px">
-          <span class="tag">${LX.esc(p.category)}</span><span class="tag">${STATUS[p.status] || ''}</span>
-          <span class="tag">@${LX.esc(p.owner_username || '')}</span>
-          <button class="fav ${fav ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" style="position:static">♥</button>
-          <div class="stars" data-sb-stars="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" data-r="${n}" class="${n <= ((S.rate||{})[p.id]||0) ? 'on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>
-          <button type="button" class="btn ghost sm" id="lxshare">Поделиться</button>
-          ${mine ? `<a class="btn ghost sm" href="#studio" data-m>Изменить в студии</a>` : ''}
+      const curRate = (S.rate || {})[p.id] || 0;
+      const isImg = (f) => f.kind === 'image' || /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(f.name || '');
+      const isVid = (f) => f.kind === 'video' || /\.(mp4|webm|mov)$/i.test(f.name || '');
+      const isAud = (f) => f.kind === 'audio' || /\.(mp3|wav|ogg|m4a)$/i.test(f.name || '');
+      const isHtml = (f) => f.kind === 'web' || /\.html?$/i.test(f.name || '');
+      const isCode = (f) => f.kind === 'code' || /\.(txt|md|json|js|css|py|ts|xml|sql|yml|yaml|csv)$/i.test(f.name || '');
+      root.innerHTML = `<div style="max-width:1000px;margin:0 auto">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <a class="chip" href="#projects">← В репозиторий</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="chip" id="lx-add-col">+ В коллекцию</button>
+            <button type="button" class="chip" id="lx-qr-btn">QR-код</button>
+          </div>
         </div>
-        <h1 style="font-size:clamp(36px,6vw,72px);margin:14px 0">${LX.esc(p.title)}</h1>
-        <p style="color:var(--tx2);white-space:pre-wrap;line-height:1.7">${LX.esc(p.description || '')}</p>
-        <div style="margin:20px 0">${(p.tags || []).map((t) => `<span class="tag">#${LX.esc(t)}</span>`).join(' ')}</div>
-        <h2 style="font-size:28px;margin:26px 0 12px">Материалы</h2>
-        ${files.length ? files.map((f) => `<div class="lx-row"><div class="lx-ic">📄</div><div class="lx-name">${LX.esc(f.name)}<small>${LX.fmtBytes(f.size)} · ${LX.esc(f.mime || '')}</small></div>
-          <div class="lx-acts"><a class="chip" href="${LX.fileUrl(f.id)}" target="_blank" rel="noopener">Открыть</a><a class="chip" href="${LX.fileUrl(f.id, true)}" download="${LX.esc(f.name)}">Скачать</a></div></div>`).join('') : '<div class="empty">Материалов пока нет.</div>'}
-        <div style="margin-top:18px;color:var(--tx2);font-size:13px">Опубликовано: ${LX.fmtDate(p.published_at)} · Просмотров: ${p.views ?? 0}</div>
+        <div class="glass lx-pro-card">
+          <div class="pcover" style="background:${p.legacy_cover ? p.legacy_cover : 'linear-gradient(135deg,var(--v),var(--b))'};height:clamp(180px,32vw,300px);border-radius:22px;background-size:cover;background-position:center;margin:0 0 22px"></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <span class="tag">${LX.esc(p.category)}</span>
+            ${p.status ? `<span class="tag">${STATUS[p.status] || ''}</span>` : ''}
+            <span class="tag">@${LX.esc(p.owner_username || 'lumen')}</span>
+            <button class="fav ${fav ? 'on' : ''}" data-fav="${p.id}" aria-label="В избранное" style="position:static">♥</button>
+            <div class="stars" data-sb-stars="${p.id}">${[1,2,3,4,5].map(n => `<button type="button" data-r="${n}" class="${n <= curRate ? 'on' : ''}" aria-label="Оценка ${n}">★</button>`).join('')}</div>
+            <button type="button" class="btn ghost sm" id="lxshare">Поделиться</button>
+            ${mine ? `<a class="btn ghost sm" href="#studio" data-m>Изменить</a>` : ''}
+          </div>
+          <h1 style="font-size:clamp(28px,5.5vw,64px);margin:16px 0 12px;word-break:break-word">${LX.esc(p.title)}</h1>
+          <p style="color:var(--tx2);white-space:pre-wrap;line-height:1.7;margin:0">${LX.esc(p.description || '')}</p>
+          ${(p.tags && p.tags.length) ? `<div style="margin:18px 0;display:flex;gap:6px;flex-wrap:wrap">${p.tags.map((t) => `<span class="tag">#${LX.esc(t)}</span>`).join('')}</div>` : ''}
+
+          <div id="lx-react-bar" class="lx-reacts" style="margin-top:20px"></div>
+
+          <h2 style="font-size:clamp(22px,3.5vw,28px);margin:26px 0 12px">Материалы</h2>
+          ${files.length ? files.map((f, idx) => {
+            const u = LX.fileUrl(f.id);
+            const dl = LX.fileUrl(f.id, true);
+            const metaTxt = f.size ? `${LX.fmtBytes(f.size)}${f.mime ? ' · ' + LX.esc(f.mime) : ''}` : 'Файл в облаке';
+            let preview = '';
+            if (u && isImg(f)) preview = `<img src="${u}" alt="${LX.esc(f.name)}" style="width:100%;max-height:420px;object-fit:contain;border-radius:16px;margin-top:10px;background:rgba(0,0,0,.3)">`;
+            else if (u && isVid(f)) preview = `<video src="${u}" controls playsinline style="width:100%;max-height:420px;border-radius:16px;margin-top:10px;background:#000"></video>`;
+            else if (u && isAud(f)) preview = `<audio src="${u}" controls style="width:100%;margin-top:10px"></audio>`;
+            return `<div class="lx-row" style="flex-direction:column;align-items:stretch">
+              <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                <div class="lx-ic">${isImg(f)?'🖼':isVid(f)?'🎬':isAud(f)?'🎵':isHtml(f)?'🌐':isCode(f)?'⌘':'📄'}</div>
+                <div class="lx-name">${LX.esc(f.name)}<small>${metaTxt}</small></div>
+                <div class="lx-acts">
+                  ${u ? `<a class="chip" href="${u}" target="_blank" rel="noopener">Открыть</a>` : ''}
+                  ${dl ? `<a class="chip" href="${dl}" download="${LX.esc(f.name)}">Скачать</a>` : ''}
+                  ${u && isHtml(f) ? `<button type="button" class="chip" data-run-html="${idx}">Запустить здесь</button>` : ''}
+                  ${u && (isCode(f) || isHtml(f)) ? `<button type="button" class="chip" data-view-code="${idx}">Код</button>` : ''}
+                </div>
+              </div>
+              ${preview}
+              <div id="lx-html-slot-${idx}"></div>
+            </div>`;
+          }).join('') : '<div class="empty">Материалов пока нет.</div>'}
+
+          <div id="lx-comments-box" style="margin-top:28px;padding-top:20px;border-top:1px solid var(--line)"></div>
+          <div style="margin-top:18px;color:var(--tx2);font-size:13px">Опубликовано: ${LX.fmtDate(p.published_at)} · Просмотров: ${p.views ?? 0}</div>
+        </div>
       </div>`;
       LX.bindFav(root);
       root.querySelectorAll('[data-sb-stars] [data-r]').forEach((b) => b.onclick = () => {
@@ -836,6 +878,30 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
           else { await navigator.clipboard.writeText(location.href); if (window.toast) toast('Ссылка скопирована'); }
         } catch (e) { if (window.toast) toast('Не удалось поделиться'); }
       };
+      root.querySelectorAll('[data-run-html]').forEach((btn) => btn.onclick = () => {
+        const idx = +btn.dataset.runHtml;
+        const f = files[idx];
+        const slot = root.querySelector('#lx-html-slot-' + idx);
+        if (!slot || !f) return;
+        const u = LX.fileUrl(f.id);
+        slot.innerHTML = `<iframe src="${u}" sandbox="allow-scripts allow-forms allow-pointer-lock" style="width:100%;height:min(70vh,520px);border:1px solid var(--line);border-radius:16px;margin-top:12px;background:#fff"></iframe>`;
+        btn.remove();
+      });
+      root.querySelectorAll('[data-view-code]').forEach((btn) => btn.onclick = async () => {
+        const idx = +btn.dataset.viewCode;
+        const f = files[idx];
+        const slot = root.querySelector('#lx-html-slot-' + idx);
+        if (!slot || !f) return;
+        slot.innerHTML = '<div class="lx-hint" style="margin-top:10px">Загрузка кода…</div>';
+        try {
+          const txt = await fetch(LX.fileUrl(f.id)).then(res => res.text());
+          const lines = txt.slice(0, 120000).split('\n');
+          slot.innerHTML = `<pre class="lx-code" style="margin-top:12px;max-height:400px">${lines.map((l, i) => `<div><span class="ln">${i+1}</span>${LX.esc(l)}</div>`).join('')}</pre>`;
+        } catch (e) { slot.innerHTML = '<div class="lx-msg err" style="margin-top:10px">Не удалось прочитать код</div>'; }
+      });
+      if (window.LXPro && window.LXPro.mountProjectExtras) {
+        window.LXPro.mountProjectExtras(root, p);
+      }
     },
   });
   LX.bindFav = function (root) { root.querySelectorAll('[data-fav]').forEach((b) => b.onclick = () => LX.toggleFav(b)); };
@@ -1587,8 +1653,21 @@ function brand(){const n=S.cfg.name;$(".logo").innerHTML=esc(n.slice(0,-2))+"<i>
 $("#burger").onclick=()=>{$$(".links a").forEach((a,i)=>a.style.setProperty("--i",i));menu()};$("#links").addEventListener("click",e=>{if(e.target.id==="links")menu(false)});addEventListener("keydown",e=>{if(e.key==="Escape")menu(false)});
 /* intro */
 const intro=$("#intro"),INTRO0=intro.outerHTML;let seen=false;try{seen=sessionStorage.getItem("lumenIntro")}catch(e){}
-const endIntro=()=>{if(intro.classList.contains("out"))return;intro.classList.add("out");try{sessionStorage.setItem("lumenIntro","1")}catch(e){}const h=location.hash;if(!h||h==="#home")render();setTimeout(()=>intro.remove(),1500)};
-if(seen||matchMedia("(prefers-reduced-motion:reduce)").matches)intro.remove();else{$("#skip").onclick=endIntro;setTimeout(endIntro,5400);const pc=$("#pc"),t0=performance.now();(function c(t){const k=Math.min(1,(t-t0)/5000);pc.textContent=Math.round(100*k*k*(3-2*k));if(k<1&&!intro.classList.contains("out"))requestAnimationFrame(c)})(t0)}
+let _introDone=false, _targetPct=15, _curPct=0;
+window.__lxSetIntroPct=(p)=>{_targetPct=Math.max(_targetPct,Math.min(100,p))};
+const endIntro=()=>{if(_introDone||!intro||!intro.parentNode)return;_introDone=true;_targetPct=100;const pc=$("#pc");if(pc)pc.textContent="100";intro.classList.add("out");try{sessionStorage.setItem("lumenIntro","1")}catch(e){}const h=location.hash;if(!h||h==="#home")render();setTimeout(()=>{if(intro&&intro.parentNode)intro.remove()},900)};
+window.__lxEndIntro=endIntro;
+if(matchMedia("(prefers-reduced-motion:reduce)").matches){intro.remove()}else{
+  $("#skip").onclick=endIntro;
+  const pc=$("#pc");
+  (function tick(){
+    if(_introDone||!intro.parentNode)return;
+    _curPct+=(_targetPct-_curPct)*0.16;
+    if(pc)pc.textContent=Math.min(100,Math.round(_curPct));
+    requestAnimationFrame(tick);
+  })();
+  setTimeout(endIntro, 6500);
+}
 /* cursor */
 if(matchMedia("(hover:hover) and (pointer:fine)").matches&&!matchMedia("(prefers-reduced-motion:reduce)").matches){document.body.classList.add("cc");const a=$("#cur"),b=$("#cur2");let x=0,y=0,bx=0,by=0,tg=null,ptg=0,mag=null,mv=false,raf=0,cv=false,ch=false;
  const l=()=>{raf=0;if(mv){mv=false;if(tg!==ptg){ptg=tg;const t=tg&&tg.closest&&tg.closest("[data-view],a,button,.chip,select,.drop"),v=!!(t&&t.hasAttribute("data-view")&&!tg.closest(".fav")),h=!!t&&!v;if(v!==cv){cv=v;b.classList.toggle("v",v);b.textContent=v?"VIEW":""}if(h!==ch){ch=h;b.classList.toggle("h",h)}const m=tg&&tg.closest&&tg.closest(".btn,[data-m]");if(mag&&mag!==m)mag.style.translate="";mag=m}
@@ -3087,8 +3166,7 @@ brand();render();
   setTimeout(ensureHome, 1500);
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
-<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a5fb426b9836f4fa',t:'MTc5NTU1MzE0OA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a5fb426b9836f4fa',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><style id="lx-repo-ui">
+<style id="lx-repo-ui">
 .psub{color:var(--tx2);max-width:62ch;margin:0 0 26px}.psub a{color:var(--tx);border-bottom:1px solid var(--b)}
 .rinfo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;min-height:38px;margin:-8px 0 18px;color:var(--tx2);font-size:14px}.rinfo b{color:var(--tx)}
 .card .meta .au{color:var(--tx);font-weight:600;position:relative;z-index:3}.card .meta .au:hover{text-decoration:underline}
@@ -3177,6 +3255,498 @@ brand();render();
 })();
 </script>
 
+<style id="lx-responsive-polish">
+html, body { overflow-x: clip; max-width: 100%; }
+main { padding: clamp(86px, 12vw, 110px) clamp(14px, 3.5vw, 48px) 80px; }
+.stars { flex-wrap: wrap; }
+.stars button { font-size: clamp(22px, 5.5vw, 30px); }
+.card { border-radius: clamp(18px, 3vw, 26px); will-change: transform; }
+.glass { border-radius: clamp(18px, 3vw, 26px); padding: clamp(16px, 3vw, 34px); }
+.pcover { aspect-ratio: 16/9; }
+@media (max-width: 600px) {
+  .hero h1 { font-size: clamp(36px, 11vw, 56px); }
+  .hero p { font-size: 15px; margin: 16px 0 22px; }
+  .count b { font-size: 40px; }
+  .lx-home-actions { flex-direction: column; align-items: stretch; }
+  .lx-big { justify-content: center; width: 100%; padding: 15px 22px; font-size: 16px; }
+  .btn, .chip { min-height: 40px; }
+  .bar { gap: 8px; }
+  .ctl { width: 100%; }
+  .ctl select { flex: 1; min-width: 110px; }
+  nav { padding: 12px 14px; gap: 6px; }
+  .logo { font-size: 19px; }
+  #kb, #burger, #lxsetbtn { width: 40px; height: 40px; }
+}
+/* Themes */
+html[data-theme="cyan"] { --v: #00d2ff; --b: #3a7bd5; }
+html[data-theme="sunset"] { --v: #ff5e62; --b: #ff9966; }
+html[data-theme="mono"] { --v: #e4e4e7; --b: #71717a; }
+html.no-bg #bg, html.no-bg #grain, html.no-bg #pt { display: none !important; }
+html.no-anim *, html.no-anim *::before, html.no-anim *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+
+/* GPU-Only Premium Animations (transform + opacity only, 60fps on mobile) */
+@keyframes lxSheen {
+  0% { transform: translate3d(-140%, 0, 0) skewX(-20deg); opacity: 0; }
+  35% { opacity: .6; }
+  100% { transform: translate3d(240%, 0, 0) skewX(-20deg); opacity: 0; }
+}
+@keyframes lxModalSpring {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.94); }
+  65% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.01); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+/* Disable heavy blur keyframes from base template so mobile never drops frames */
+@keyframes lxIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes lxLiquid {
+  0% { opacity: 0; transform: translate3d(0, 22px, 0) scale(.92); }
+  65% { opacity: 1; transform: translate3d(0, -4px, 0) scale(1.01); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+#intro .t span { filter: none !important; animation: up 0.9s var(--ease) calc(0.15s + var(--i) * 0.05s) both !important; }
+#intro .wrap { transition: transform .6s var(--ease), opacity .5s var(--ease) !important; filter: none !important; }
+#intro.out { clip-path: none !important; opacity: 0 !important; transition: opacity .55s var(--ease) !important; }
+
+.btn:not(.ghost)::before, .lx-big::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.26), transparent);
+  transform: translate3d(-140%, 0, 0) skewX(-20deg); pointer-events: none;
+}
+.btn:not(.ghost):hover::before, .lx-big:hover::before {
+  animation: lxSheen .8s var(--ease) forwards;
+}
+.card {
+  transition: transform .4s cubic-bezier(.22,1,.36,1), border-color .35s;
+}
+.card:hover {
+  transform: translate3d(0, -5px, 0) scale(1.01);
+  border-color: rgba(255,255,255,.22);
+}
+
+/* Scroll progress ring on #top button */
+#top {
+  background: conic-gradient(var(--v) var(--spct, 0%), rgba(255,255,255,.12) 0);
+  padding: 2px; font-size: 0;
+}
+#top::before {
+  content: "↑"; display: grid; place-items: center; width: 100%; height: 100%;
+  border-radius: 50%; background: var(--bg2); color: var(--tx); font-size: 16px;
+}
+
+/* Settings button & modals */
+#lxsetbtn {
+  order: 2; position: relative; z-index: 3; width: 44px; height: 44px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08);
+  box-shadow: inset 0 1px 1px rgba(255,255,255,.35);
+  display: grid; place-items: center; cursor: pointer; font-size: 17px; color: var(--tx);
+  transition: transform .35s var(--sp);
+}
+#lxsetbtn:hover { transform: rotate(45deg); }
+#lxsetbtn:active { transform: scale(.88); }
+@media (max-width: 1020px) { #lxsetbtn { margin-right: 4px; } }
+.lx-modal-bg {
+  position: fixed; inset: 0; z-index: 215; background: rgba(8,9,12,.82);
+  display: grid; place-items: center; padding: 16px;
+}
+.lx-modal-card {
+  max-width: 560px; width: 100%; max-height: 88vh; overflow: auto;
+  animation: lxModalSpring .42s var(--ease) both; will-change: transform, opacity;
+}
+.set-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 14px;
+  padding: 13px 0; border-bottom: 1px solid var(--line);
+}
+.set-row:last-of-type { border-bottom: 0; }
+.set-row b { display: block; font-size: 15px; }
+.set-row small { display: block; color: var(--tx2); font-size: 12px; }
+.set-themes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.set-th {
+  padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line);
+  background: rgba(255,255,255,.04); cursor: pointer; font-size: 13px; color: var(--tx2);
+  display: inline-flex; align-items: center; gap: 6px; transition: .25s;
+}
+.set-th i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.set-th.on { border-color: var(--b); color: var(--tx); background: rgba(255,255,255,.12); }
+
+/* Pro Features: Floating Tools Dock, Reactions, Comments, Compare */
+#lx-tools-dock {
+  position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  z-index: 58; display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+}
+.lx-tool-fab {
+  width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
+  background: rgba(20,22,30,.92); color: var(--tx); font-size: 18px; cursor: pointer;
+  display: grid; place-items: center; box-shadow: 0 8px 24px -6px rgba(0,0,0,.7);
+  transition: transform .3s var(--sp), border-color .25s;
+}
+.lx-tool-fab:hover { transform: scale(1.08); border-color: var(--b); }
+.lx-tool-menu { display: none; flex-direction: column; gap: 8px; align-items: flex-end; }
+.lx-tool-menu.open { display: flex; }
+.lx-tool-pill {
+  padding: 9px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.18);
+  background: rgba(20,22,30,.95); color: var(--tx); font-size: 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 20px -6px #000;
+  animation: lxModalSpring .32s var(--ease) both; white-space: nowrap;
+}
+.lx-tool-pill:hover { border-color: var(--v); transform: translate3d(-3px, 0, 0); }
+
+.lx-reacts { display: flex; gap: 8px; flex-wrap: wrap; }
+.lx-react-btn {
+  padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line);
+  background: rgba(255,255,255,.04); cursor: pointer; font-size: 14px; color: var(--tx2);
+  display: inline-flex; align-items: center; gap: 6px; transition: transform .25s var(--sp), border-color .25s;
+}
+.lx-react-btn:hover { transform: translate3d(0, -2px, 0); border-color: var(--b); }
+.lx-react-btn:active { transform: scale(.92); }
+.lx-react-btn.on { border-color: var(--v); background: rgba(124,92,255,.18); color: var(--tx); }
+
+.lx-cmt { padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.025); margin-bottom: 10px; }
+.lx-cmt-hd { display: flex; justify-content: space-between; font-size: 12px; color: var(--tx2); margin-bottom: 4px; }
+.lx-cmp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+@media (max-width: 600px) { .lx-cmp-grid { grid-template-columns: 1fr; } }
+</style>
+
+<script id="lx-settings-ui">
+(function () {
+  var PREF_KEY = 'lumen_prefs_v1';
+  var defaults = { theme: 'classic', perf: 'auto', noAnim: false, noBg: false, grid: '' };
+  var prefs = Object.assign({}, defaults);
+  try {
+    var saved = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+    if (saved) Object.assign(prefs, saved);
+  } catch (e) {}
+
+  function applyPrefs() {
+    var root = document.documentElement;
+    if (prefs.theme && prefs.theme !== 'classic') root.setAttribute('data-theme', prefs.theme);
+    else root.removeAttribute('data-theme');
+    root.classList.toggle('no-anim', !!prefs.noAnim);
+    root.classList.toggle('no-bg', !!prefs.noBg);
+    if (prefs.perf === 'lite') root.classList.add('lite');
+    else if (prefs.perf === 'full') root.classList.remove('lite');
+    if (typeof Q !== 'undefined' && prefs.grid !== undefined) Q.grid = prefs.grid;
+  }
+  function savePrefs() {
+    try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {}
+    applyPrefs();
+  }
+  applyPrefs();
+
+  function openSettings() {
+    if (document.getElementById('lxsetov')) return;
+    var ov = document.createElement('div');
+    ov.id = 'lxsetov'; ov.className = 'lx-modal-bg';
+    var themes = [
+      ['classic', 'Lumen', 'linear-gradient(135deg,#7C5CFF,#4C8DFF)'],
+      ['cyan', 'Кибер', 'linear-gradient(135deg,#00d2ff,#3a7bd5)'],
+      ['sunset', 'Закат', 'linear-gradient(135deg,#ff5e62,#ff9966)'],
+      ['mono', 'Моно', 'linear-gradient(135deg,#e4e4e7,#71717a)']
+    ];
+    ov.innerHTML = '<div class="glass lx-modal-card" role="dialog" aria-label="Настройки сайта">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+      '<h2 style="font-size:26px;margin:0">Настройки</h2>' +
+      '<button type="button" class="chip" id="lxsetx">✕</button></div>' +
+      '<div class="set-row" style="flex-direction:column;align-items:stretch">' +
+      '<div><b>Цветовая тема</b><small>Акцент кнопок, свечения и карточек</small></div>' +
+      '<div class="set-themes">' + themes.map(function (t) {
+        return '<button type="button" class="set-th ' + (prefs.theme === t[0] ? 'on' : '') + '" data-th="' + t[0] + '"><i style="background:' + t[2] + '"></i>' + t[1] + '</button>';
+      }).join('') + '</div></div>' +
+      '<div class="set-row"><div><b>Режим графики</b><small>«Лёгкий» отключает тяжёлое размытие на слабых телефонах</small></div>' +
+      '<select class="lx-sel" id="set-perf"><option value="auto">Авто</option><option value="lite">Лёгкий</option><option value="full">Максимум</option></select></div>' +
+      '<div class="set-row"><div><b>Вид карточек</b><small>Плотность сетки в репозитории</small></div>' +
+      '<select class="lx-sel" id="set-grid"><option value="">Обычная</option><option value="big">Крупная</option><option value="list">Список</option></select></div>' +
+      '<div class="set-row"><div><b>Отключить анимации</b><small>Ускоряет переходы и экономит заряд</small></div>' +
+      '<button type="button" class="sw ' + (prefs.noAnim ? 'on' : '') + '" id="set-anim"></button></div>' +
+      '<div class="set-row"><div><b>Скрыть фоновые блики</b><small>Чистый тёмный фон без градиентов и частиц</small></div>' +
+      '<button type="button" class="sw ' + (prefs.noBg ? 'on' : '') + '" id="set-bg"></button></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
+      '<button type="button" class="btn ghost sm" id="set-reset">Сбросить настройки</button>' +
+      '<button type="button" class="btn sm" id="set-done" style="margin-left:auto">Готово</button></div></div>';
+    document.body.appendChild(ov);
+
+    ov.querySelector('#set-perf').value = prefs.perf;
+    ov.querySelector('#set-grid').value = prefs.grid || '';
+
+    ov.querySelectorAll('[data-th]').forEach(function (b) {
+      b.onclick = function () {
+        prefs.theme = b.dataset.th; savePrefs();
+        ov.querySelectorAll('[data-th]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      };
+    });
+    ov.querySelector('#set-perf').onchange = function (e) { prefs.perf = e.target.value; savePrefs(); };
+    ov.querySelector('#set-grid').onchange = function (e) { prefs.grid = e.target.value; savePrefs(); if (location.hash === '#projects' && typeof render === 'function') render(); };
+    ov.querySelector('#set-anim').onclick = function (e) { prefs.noAnim = !prefs.noAnim; e.currentTarget.classList.toggle('on', prefs.noAnim); savePrefs(); };
+    ov.querySelector('#set-bg').onclick = function (e) { prefs.noBg = !prefs.noBg; e.currentTarget.classList.toggle('on', prefs.noBg); savePrefs(); };
+    ov.querySelector('#set-reset').onclick = function () {
+      prefs = Object.assign({}, defaults); savePrefs(); ov.remove(); openSettings();
+      if (window.toast) toast('Настройки сброшены');
+    };
+    var close = function () { ov.remove(); };
+    ov.querySelector('#lxsetx').onclick = close;
+    ov.querySelector('#set-done').onclick = close;
+    ov.onclick = function (e) { if (e.target === ov) close(); };
+  }
+  window.lxOpenSettings = openSettings;
+
+  function mountSetBtn() {
+    var nav = document.querySelector('nav');
+    var kb = document.getElementById('kb');
+    if (nav && kb && !document.getElementById('lxsetbtn')) {
+      var b = document.createElement('button');
+      b.id = 'lxsetbtn'; b.type = 'button'; b.setAttribute('aria-label', 'Настройки'); b.title = 'Настройки';
+      b.textContent = '⚙';
+      b.onclick = openSettings;
+      nav.insertBefore(b, kb);
+    }
+    var links = document.getElementById('links');
+    if (links && !document.getElementById('lxsetlink')) {
+      var a = document.createElement('a');
+      a.id = 'lxsetlink'; a.href = '#'; a.setAttribute('data-ic', '⚙'); a.textContent = 'Настройки';
+      a.onclick = function (e) { e.preventDefault(); if (typeof menu === 'function') menu(false); openSettings(); };
+      links.appendChild(a);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountSetBtn);
+  else mountSetBtn();
+})();
+</script>
+
+<script id="lx-pro-features">
+(function () {
+  var STORE_KEY = 'lumen_pro_data_v1';
+  var store = { collections: [{ id: 'c1', name: 'Избранное+', items: [] }], reactions: {}, comments: {} };
+  try {
+    var raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    if (raw) store = Object.assign(store, raw);
+  } catch (e) {}
+  function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+  function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+
+  window.addEventListener('scroll', function () {
+    var topBtn = document.getElementById('top');
+    if (!topBtn) return;
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = h > 0 ? Math.min(100, Math.round((window.scrollY / h) * 100)) : 0;
+    topBtn.style.setProperty('--spct', pct + '%');
+  }, { passive: true });
+
+  function showModal(id, inner) {
+    var old = document.getElementById(id); if (old) old.remove();
+    var ov = document.createElement('div');
+    ov.id = id; ov.className = 'lx-modal-bg';
+    ov.innerHTML = '<div class="glass lx-modal-card">' + inner + '</div>';
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+    var x = ov.querySelector('[data-close]');
+    if (x) x.onclick = function () { ov.remove(); };
+    return ov;
+  }
+
+  function openRandom() {
+    var list = (window.S && S.projects) ? S.projects.filter(function (p) { return p.pub !== false; }) : [];
+    if (!list.length) { if (window.toast) toast('Проектов пока нет'); return; }
+    var p = list[Math.floor(Math.random() * list.length)];
+    location.hash = '#p-' + p.id;
+  }
+
+  function openAnalytics() {
+    var list = (window.S && S.projects) ? S.projects : [];
+    var rates = (window.S && S.rate) ? Object.values(S.rate).filter(Boolean) : [];
+    var avg = rates.length ? (rates.reduce(function (a, b) { return a + b; }, 0) / rates.length).toFixed(1) : '—';
+    var cats = {};
+    list.forEach(function (p) { cats[p.cat || 'Other'] = (cats[p.cat || 'Other'] || 0) + 1; });
+    var topCats = Object.entries(cats).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var totalCmt = Object.values(store.comments).reduce(function (s, a) { return s + (a ? a.length : 0); }, 0);
+    var totalReact = Object.values(store.reactions).reduce(function (s, r) {
+      return s + Object.values(r || {}).reduce(function (x, v) { return x + (v.c || 0); }, 0);
+    }, 0);
+    showModal('lx-stat-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:26px;margin:0">📊 Аналитика</h2><button class="chip" data-close>✕</button></div>' +
+      '<div class="lx-cnt">' +
+        '<div><b>' + list.length + '</b><span>проектов</span></div>' +
+        '<div><b>' + avg + '</b><span>ср. оценка</span></div>' +
+        '<div><b>' + totalReact + '</b><span>реакций</span></div>' +
+        '<div><b>' + totalCmt + '</b><span>комментов</span></div>' +
+      '</div>' +
+      '<div class="bars in" style="margin-top:16px"><b style="display:block;margin-bottom:8px">Топ разделов</b>' +
+      (topCats.length ? topCats.map(function (c) {
+        var pct = list.length ? Math.round((c[1] / list.length) * 100) : 0;
+        return '<div><span>' + esc(c[0]) + '<span>' + c[1] + ' (' + pct + '%)</span></span><i style="--w:' + pct + '%"></i></div>';
+      }).join('') : '<div class="lx-hint">Данных пока нет</div>') +
+      '</div>');
+  }
+
+  function openCompare() {
+    var list = (window.S && S.projects) ? S.projects : [];
+    if (list.length < 2) { if (window.toast) toast('Нужно хотя бы 2 проекта для сравнения'); return; }
+    var opts = list.map(function (p, i) { return '<option value="' + i + '">' + esc(p.title) + '</option>'; }).join('');
+    var ov = showModal('lx-cmp-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:26px;margin:0">⚖ Сравнение</h2><button class="chip" data-close>✕</button></div>' +
+      '<div class="lx-cols"><select class="lx-sel" id="cmp-a">' + opts + '</select><select class="lx-sel" id="cmp-b">' + opts + '</select></div>' +
+      '<div class="lx-cmp-grid" id="cmp-res"></div>');
+    var aSel = ov.querySelector('#cmp-a'), bSel = ov.querySelector('#cmp-b');
+    bSel.selectedIndex = 1;
+    function draw() {
+      var a = list[+aSel.value], b = list[+bSel.value];
+      var col = function (p) {
+        var rt = (window.S && S.rate && S.rate[p.id]) ? '★ ' + S.rate[p.id] : 'Нет оценки';
+        return '<div class="glass" style="padding:16px">' +
+          '<b style="font-size:18px;display:block;margin-bottom:6px">' + esc(p.title) + '</b>' +
+          '<div class="lx-hint">' + esc(p.cat) + ' · ' + esc(p.date || '') + '</div>' +
+          '<div style="margin:8px 0"><span class="tag">' + rt + '</span></div>' +
+          '<p style="font-size:13px;color:var(--tx2);margin:8px 0">' + esc((p.desc || 'Без описания').slice(0, 140)) + '</p>' +
+          '<a class="btn ghost sm" href="#p-' + p.id + '" onclick="document.getElementById(\'lx-cmp-ov\').remove()">Открыть</a></div>';
+      };
+      ov.querySelector('#cmp-res').innerHTML = col(a) + col(b);
+    }
+    aSel.onchange = draw; bSel.onchange = draw; draw();
+  }
+
+  function openCollections(addProjectId) {
+    var list = (window.S && S.projects) ? S.projects : [];
+    var byId = {}; list.forEach(function (p) { byId[p.id] = p; });
+    var ov = showModal('lx-col-ov', '');
+    function draw() {
+      ov.querySelector('.lx-modal-card').innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:26px;margin:0">📁 Коллекции</h2><button class="chip" data-close>✕</button></div>' +
+        '<div style="display:flex;gap:8px;margin-bottom:16px"><input class="in-t" id="new-col-name" placeholder="Новая коллекция" style="flex:1"><button class="btn sm" id="add-col-btn">Создать</button></div>' +
+        store.collections.map(function (c, idx) {
+          var has = addProjectId && c.items.includes(addProjectId);
+          return '<div class="lx-row" style="flex-direction:column;align-items:stretch">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<b>' + esc(c.name) + ' <small style="color:var(--tx2)">(' + c.items.length + ')</small></b>' +
+              '<div style="display:flex;gap:6px">' +
+                (addProjectId ? '<button class="chip ' + (has ? 'on' : '') + '" data-tog="' + idx + '">' + (has ? '✓ Добавлено' : '+ Добавить сюда') + '</button>' : '') +
+                (idx > 0 ? '<button class="chip" data-del="' + idx + '">✕</button>' : '') +
+              '</div></div>' +
+            (c.items.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + c.items.map(function (pid) {
+              var pr = byId[pid];
+              return pr ? '<a class="tag" href="#p-' + pid + '" onclick="document.getElementById(\'lx-col-ov\').remove()">' + esc(pr.title) + '</a>' : '';
+            }).join('') + '</div>' : '') +
+          '</div>';
+        }).join('');
+      ov.querySelector('[data-close]').onclick = function () { ov.remove(); };
+      ov.querySelector('#add-col-btn').onclick = function () {
+        var name = ov.querySelector('#new-col-name').value.trim();
+        if (!name) return;
+        store.collections.push({ id: 'c' + Date.now(), name: name, items: addProjectId ? [addProjectId] : [] });
+        persist(); draw();
+      };
+      ov.querySelectorAll('[data-tog]').forEach(function (b) {
+        b.onclick = function () {
+          var col = store.collections[+b.dataset.tog];
+          var i = col.items.indexOf(addProjectId);
+          if (i < 0) col.items.push(addProjectId); else col.items.splice(i, 1);
+          persist(); draw();
+        };
+      });
+      ov.querySelectorAll('[data-del]').forEach(function (b) {
+        b.onclick = function () { store.collections.splice(+b.dataset.del, 1); persist(); draw(); };
+      });
+    }
+    draw();
+  }
+
+  function openQR(url, title) {
+    var qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(url);
+    showModal('lx-qr-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="font-size:24px;margin:0">📱 QR-код</h2><button class="chip" data-close>✕</button></div>' +
+      '<div style="text-align:center">' +
+        '<img src="' + qrSrc + '" alt="QR" style="width:220px;height:220px;border-radius:18px;background:#fff;padding:10px;margin:10px auto">' +
+        '<p class="lx-hint" style="word-break:break-all">' + esc(title || url) + '</p>' +
+        '<button class="btn sm" id="qr-copy">Скопировать ссылку</button>' +
+      '</div>').querySelector('#qr-copy').onclick = function () {
+        navigator.clipboard && navigator.clipboard.writeText(url);
+        if (window.toast) toast('Ссылка скопирована');
+      };
+  }
+
+  function mountProjectExtras(root, p) {
+    var pid = p.id;
+    var rBar = root.querySelector('#lx-react-bar');
+    if (rBar) {
+      var emojis = ['🔥', '🚀', '👏', '🤯', '💎'];
+      function drawReacts() {
+        var rMap = store.reactions[pid] || {};
+        rBar.innerHTML = emojis.map(function (em) {
+          var item = rMap[em] || { c: 0, on: false };
+          return '<button type="button" class="lx-react-btn ' + (item.on ? 'on' : '') + '" data-em="' + em + '">' + em + ' <span>' + item.c + '</span></button>';
+        }).join('');
+        rBar.querySelectorAll('[data-em]').forEach(function (b) {
+          b.onclick = function () {
+            var em = b.dataset.em;
+            store.reactions[pid] = store.reactions[pid] || {};
+            var cur = store.reactions[pid][em] || { c: 0, on: false };
+            cur.on = !cur.on;
+            cur.c = Math.max(0, cur.c + (cur.on ? 1 : -1));
+            store.reactions[pid][em] = cur;
+            persist(); drawReacts();
+          };
+        });
+      }
+      drawReacts();
+    }
+
+    var cBox = root.querySelector('#lx-comments-box');
+    if (cBox) {
+      function drawComments() {
+        var list = store.comments[pid] || [];
+        cBox.innerHTML = '<h3 style="font-size:20px;margin:0 0 12px">💬 Комментарии (' + list.length + ')</h3>' +
+          '<form id="lx-cmt-form" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">' +
+            '<input class="in-t" id="lx-cmt-in" placeholder="Написать комментарий…" style="flex:1;min-width:180px" required>' +
+            '<button class="btn sm" type="submit">Отправить</button>' +
+          '</form>' +
+          (list.length ? list.map(function (c) {
+            return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
+          }).join('') : '<div class="lx-hint">Пока нет комментариев — будьте первым.</div>');
+        cBox.querySelector('#lx-cmt-form').onsubmit = function (e) {
+          e.preventDefault();
+          var val = cBox.querySelector('#lx-cmt-in').value.trim();
+          if (!val) return;
+          var author = (window.LX && LX.user && LX.user.username) ? LX.user.username : 'гость';
+          store.comments[pid] = store.comments[pid] || [];
+          store.comments[pid].unshift({ author: author, text: val, date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+          persist(); drawComments();
+        };
+      }
+      drawComments();
+    }
+
+    var colBtn = root.querySelector('#lx-add-col');
+    if (colBtn) colBtn.onclick = function () { openCollections(pid); };
+    var qrBtn = root.querySelector('#lx-qr-btn');
+    if (qrBtn) qrBtn.onclick = function () { openQR(location.href, p.title); };
+  }
+
+  window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom };
+
+  function mountDock() {
+    if (document.getElementById('lx-tools-dock')) return;
+    var dock = document.createElement('div');
+    dock.id = 'lx-tools-dock';
+    dock.innerHTML = '<div class="lx-tool-menu" id="lx-tmenu">' +
+      '<button class="lx-tool-pill" id="t-rand">🎲 Случайный проект</button>' +
+      '<button class="lx-tool-pill" id="t-col">📁 Коллекции</button>' +
+      '<button class="lx-tool-pill" id="t-cmp">⚖ Сравнить</button>' +
+      '<button class="lx-tool-pill" id="t-stat">📊 Аналитика</button>' +
+      '<button class="lx-tool-pill" id="t-set">⚙ Настройки</button>' +
+      '</div><button class="lx-tool-fab" id="lx-tfab" aria-label="Инструменты" title="Инструменты">✦</button>';
+    document.body.appendChild(dock);
+    var menuEl = dock.querySelector('#lx-tmenu');
+    dock.querySelector('#lx-tfab').onclick = function () { menuEl.classList.toggle('open'); };
+    dock.querySelector('#t-rand').onclick = function () { menuEl.classList.remove('open'); openRandom(); };
+    dock.querySelector('#t-col').onclick = function () { menuEl.classList.remove('open'); openCollections(null); };
+    dock.querySelector('#t-cmp').onclick = function () { menuEl.classList.remove('open'); openCompare(); };
+    dock.querySelector('#t-stat').onclick = function () { menuEl.classList.remove('open'); openAnalytics(); };
+    dock.querySelector('#t-set').onclick = function () { menuEl.classList.remove('open'); if (window.lxOpenSettings) window.lxOpenSettings(); };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountDock);
+  else mountDock();
+})();
+</script>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script id="lx-supabase-bridge">
 (function () {
@@ -3193,6 +3763,11 @@ brand();render();
   var fileNameFromUrl = function (u) {
     try { return decodeURIComponent((u || '').split('/').pop().split('?')[0]) || 'file'; }
     catch (e) { return 'file'; }
+  };
+  var niceGrad = function (seed) {
+    var h = 0, s = String(seed || 'L');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return 'linear-gradient(135deg,hsl(' + h + ' 72% 54%),hsl(' + ((h + 52) % 360) + ' 76% 42%))';
   };
 
   var origUpload = LX.localUpload;
@@ -3240,7 +3815,7 @@ brand();render();
         published_at: p.created_at,
         created_at: p.created_at,
         updated_at: p.created_at,
-        legacy_cover: isImgUrl(p.file_url) ? "url('" + p.file_url + "')" : 'linear-gradient(135deg,#7C5CFF,#4C8DFF)',
+        legacy_cover: isImgUrl(p.file_url) ? "url('" + p.file_url + "')" : niceGrad(p.title),
         views: 0,
         attachments: p.file_url ? [{ id: fid, name: fileNameFromUrl(p.file_url), ext: '', mime: '', kind: isImgUrl(p.file_url) ? 'image' : 'other', size: 0 }] : []
       };
@@ -3291,7 +3866,9 @@ brand();render();
 
   var origLoadFeed = LX.loadFeed;
   LX.loadFeed = async function () {
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(45);
     await origLoadFeed.call(this);
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(68);
     try {
       var q = await sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(60);
       if (!q.error && Array.isArray(q.data)) {
@@ -3301,7 +3878,7 @@ brand();render();
             id: 'sb-' + row.id,
             title: row.title || 'Без названия',
             cat: 'Other',
-            cover: isImgUrl(row.file_url) ? "url('" + row.file_url + "')" : 'linear-gradient(135deg,#7C5CFF,#4C8DFF)',
+            cover: isImgUrl(row.file_url) ? "url('" + row.file_url + "')" : niceGrad(row.title),
             desc: row.description || '',
             tags: [],
             date: String(row.created_at || '').slice(0, 10),
@@ -3319,6 +3896,35 @@ brand();render();
       }
     } catch (e) {
       console.warn('[Supabase feed]', e);
+    }
+  };
+
+  // Real preloading inside #intro: wait for boot + fonts + first 6 cover images before dismissing intro
+  var origBoot = LX.boot;
+  LX.boot = async function () {
+    var minFloor = new Promise(function (r) { setTimeout(r, 950); });
+    if (window.__lxSetIntroPct) window.__lxSetIntroPct(25);
+    try {
+      await Promise.all([
+        origBoot.call(this),
+        (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve()
+      ]);
+      if (window.__lxSetIntroPct) window.__lxSetIntroPct(85);
+      // Preload up to 6 image covers so cards appear instantly without pop-in
+      var imgs = (window.S && S.projects ? S.projects : []).slice(0, 6).map(function (p) {
+        var m = /url\(['"]?([^'")]+)['"]?\)/.exec(p.cover || '');
+        if (!m) return Promise.resolve();
+        return new Promise(function (res) {
+          var im = new Image();
+          im.onload = im.onerror = res;
+          im.src = m[1];
+          setTimeout(res, 1500);
+        });
+      });
+      await Promise.all([minFloor].concat(imgs));
+    } finally {
+      if (window.__lxSetIntroPct) window.__lxSetIntroPct(100);
+      if (window.__lxEndIntro) setTimeout(window.__lxEndIntro, 220);
     }
   };
 })();
