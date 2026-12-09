@@ -3439,6 +3439,32 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 .lx-pbanner > * { position: relative; z-index: 2; }
 .lx-pbanner.bg-img::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(8,9,14,.35), rgba(8,9,14,.82)); z-index:1; pointer-events:none; }
 .lx-preset-row { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px; }
+.lx-au-pill { display:inline-flex; align-items:center; gap:7px; padding:4px 11px 4px 5px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); color:var(--tx); font-size:13px; font-weight:500; cursor:pointer; transition:transform .24s cubic-bezier(.22,1,.36,1), background .24s, border-color .24s; text-decoration:none; vertical-align:middle; }
+.lx-au-pill:hover { background:rgba(124,92,255,.22); border-color:rgba(124,92,255,.55); transform:translateY(-1px); }
+.lx-au-pill:active { transform:scale(.96); }
+.lx-au-av { width:20px; height:20px; border-radius:50%; background-size:cover; background-position:center; background:linear-gradient(135deg,#7c5cff,#4c8dff); display:inline-grid; place-items:center; font-size:11px; font-weight:700; color:#fff; flex:none; overflow:hidden; }
+.lx-au-hero { padding:22px; border-radius:22px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; margin-bottom:16px; }
+.lx-au-hero .lx-av { width:84px; height:84px; flex:none; border:2px solid rgba(255,255,255,.28); box-shadow:0 12px 32px rgba(0,0,0,.4); background:linear-gradient(135deg,#7c5cff,#4c8dff); display:grid; place-items:center; font-size:32px; font-weight:700; color:#fff; }
+.lx-au-proj-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; margin-top:10px; }
+.lx-au-proj { border:1px solid var(--line); border-radius:16px; overflow:hidden; background:rgba(255,255,255,.03); cursor:pointer; transition:transform .25s cubic-bezier(.22,1,.36,1), border-color .25s; }
+.lx-au-proj:hover { transform:translateY(-2px); border-color:rgba(124,92,255,.5); }
+.lx-au-proj-cov { height:88px; background-size:cover; background-position:center; }
+.lx-au-proj-bd { padding:10px 12px; }
+.lx-au-proj-bd b { display:block; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lx-au-proj-bd small { color:var(--tx2); font-size:12px; }
+.lx-cmt-au { cursor:pointer; color:var(--tx); transition:color .2s; }
+.lx-cmt-au:hover { color:#a78bfa; text-decoration:underline; }
+.lx-pro-au-bar { display:inline-flex; align-items:center; gap:10px; padding:6px 14px 6px 7px; border-radius:999px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); cursor:pointer; margin:12px 0 4px; transition:transform .24s cubic-bezier(.22,1,.36,1), background .24s, border-color .24s; }
+.lx-pro-au-bar:hover { background:rgba(124,92,255,.22); border-color:rgba(124,92,255,.55); transform:translateY(-1px); }
+.lx-pro-au-bar:active { transform:scale(.97); }
+.lx-pro-au-bar .lx-au-av { width:30px; height:30px; font-size:14px; }
+.lx-pro-au-bar-txt { display:flex; flex-direction:column; line-height:1.2; text-align:left; }
+.lx-pro-au-bar-txt b { font-size:14px; color:var(--tx); }
+.lx-pro-au-bar-txt span { font-size:12px; color:var(--tx2); }
+.lx-adm-btn { background:rgba(255,75,110,.16) !important; border:1px solid rgba(255,75,110,.45) !important; color:#ffb3c1 !important; }
+.lx-adm-btn:hover { background:rgba(255,75,110,.3) !important; }
+.lx-bell-dot { position:relative; }
+.lx-bell-dot::after { content:""; position:absolute; top:6px; right:6px; width:8px; height:8px; border-radius:50%; background:#ff4b6e; box-shadow:0 0 8px #ff4b6e; }
 
 
 /* Fix .lx-drop broken dashed border on #files & #account */
@@ -3777,7 +3803,36 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     return ov;
   }
 
-  function openRandom() {
+  setInterval(function () {
+    var dockMenu = document.querySelector('#lx-tools-dock .lx-dock-menu');
+    if (dockMenu) {
+      var existing = dockMenu.querySelector('[data-lx-adm-dock]');
+      if (!existing) {
+        var ab = document.createElement('button');
+        ab.type = 'button';
+        ab.className = 'lx-dock-item lx-adm-btn';
+        ab.setAttribute('data-lx-adm-dock', '1');
+        ab.innerHTML = '<span>🛡️</span><b>Админ</b>';
+        ab.onclick = function () { openAdminEntry(); };
+        dockMenu.appendChild(ab);
+      }
+    }
+    var oldNavAdm = document.getElementById('lx-nav-adm');
+    if (oldNavAdm) oldNavAdm.remove();
+    var linksEl = document.getElementById('links');
+    if (linksEl && !linksEl.querySelector('#lx-links-adm')) {
+      var nb = document.createElement('a');
+      nb.href = '#';
+      nb.id = 'lx-links-adm';
+      nb.className = 'lx-adm-btn';
+      nb.textContent = '🛡️ Админ';
+      nb.style.cssText = 'border-radius:999px;padding:6px 12px;font-size:13px';
+      nb.onclick = function (e) { e.preventDefault(); linksEl.classList.remove('open'); openAdminEntry(); };
+      linksEl.appendChild(nb);
+    }
+  }, 1200);
+
+    function openRandom() {
     var list = (window.S && S.projects) ? S.projects.filter(function (p) { return p.pub !== false; }) : [];
     if (!list.length) { if (window.toast) toast('Проектов пока нет'); return; }
     var p = list[Math.floor(Math.random() * list.length)];
@@ -5269,7 +5324,9 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           '<button class="btn sm" type="submit">Отправить</button>' +
         '</form>' +
         (list.length ? list.map(function (c) {
-          return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
+          var cAu = c.author || 'гость';
+          var auTag = cAu !== 'гость' ? '<b class="lx-cmt-au" data-open-au="' + esc(cAu) + '">@' + esc(cAu) + '</b>' : '<b>@' + esc(cAu) + '</b>';
+          return '<div class="lx-cmt"><div class="lx-cmt-hd">' + auTag + '<span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
         }).join('') : '<div class="lx-hint">Пока нет комментариев — будьте первым.</div>');
       cBox.querySelector('#lx-cmt-form').onsubmit = async function (e) {
         e.preventDefault();
@@ -5342,6 +5399,497 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 
 
   // ==================== FILE ANALYTICS MODAL IN #files (iOS 27 FLOW ANIMATION + SUPABASE) ====================
+  // ==================== AUTHOR PROFILE MODAL (iOS 27 FLOW + ONLINE BANNER/AVATAR) ====================
+  window.__lxProfCache = window.__lxProfCache || {};
+  var __lxProfPending = {};
+  function fetchProfCached(uname) {
+    var key = String(uname || 'lumen').replace(/^@/, '').toLowerCase();
+    if (window.__lxProfCache[key]) return Promise.resolve(window.__lxProfCache[key]);
+    if (__lxProfPending[key]) return __lxProfPending[key];
+    if (!window.__lxCloudKV) return Promise.resolve(null);
+    __lxProfPending[key] = window.__lxCloudKV.get('__lx_prof__:' + key).then(function (r) {
+      delete __lxProfPending[key];
+      if (r && r.data) { window.__lxProfCache[key] = r.data; return r.data; }
+      return null;
+    }).catch(function () { delete __lxProfPending[key]; return null; });
+    return __lxProfPending[key];
+  }
+
+  function applyMiniAv(avEl, uname, profData) {
+    if (!avEl) return;
+    if (profData && profData.avatar_url) {
+      avEl.style.backgroundImage = "url('" + profData.avatar_url + "')";
+      avEl.style.backgroundSize = 'cover';
+      avEl.textContent = '';
+    } else {
+      avEl.style.backgroundImage = '';
+      avEl.textContent = String(uname || 'L').charAt(0).toUpperCase();
+    }
+  }
+
+  function resolveFileAuthor(fileName) {
+    var baseTitle = (fileName || '').replace(/\.[^.]+$/, '').toLowerCase();
+    var matched = ((window.S && S.projects) ? S.projects : []).find(function (p) {
+      var pt = (p.title || '').toLowerCase();
+      return pt && baseTitle && (pt === baseTitle || pt.includes(baseTitle) || baseTitle.includes(pt));
+    });
+    if (matched && matched.author) return matched.author;
+    if (window.LX && LX.user && LX.user.username) return LX.user.username;
+    return 'lumen';
+  }
+
+  async function openAuthorProfile(username) {
+    var uname = String(username || 'lumen').replace(/^@/, '').trim() || 'lumen';
+    var uLow = uname.toLowerCase();
+    var ov = showModal('lx-author-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">' +
+        '<h2 style="font-size:20px;margin:0">👤 Профиль @' + esc(uname) + '</h2>' +
+        '<button type="button" class="chip" data-close>✕</button>' +
+      '</div>' +
+      '<div id="lx-au-body"><div class="lx-hint" style="padding:24px 0;text-align:center">Загрузка профиля и оформления…</div></div>');
+    ov.style.zIndex = '99998';
+
+    var uRes = null;
+    try {
+      if (window.LX && LX.api) uRes = await LX.api('GET', '/users/' + encodeURIComponent(uname));
+    } catch (e) {}
+
+    var profData = await fetchProfCached(uLow);
+    if (!profData && uRes) {
+      profData = {
+        avatar_url: uRes.avatar_file_id || '',
+        banner: uRes._banner || '',
+        banner_url: uRes._bannerUrl || ''
+      };
+    }
+
+    var u = (uRes && uRes.user) ? uRes.user : { username: uname, display_name: uname, bio: '', socials: {} };
+    var pf = (uRes && uRes.portfolio) ? uRes.portfolio : {};
+    var st = (uRes && uRes.stats) ? uRes.stats : {};
+    var me = window.LX && LX.user && LX.user.username && LX.user.username.toLowerCase() === uLow;
+
+    var projects = Array.isArray(uRes && uRes.projects) ? uRes.projects.slice() : [];
+    var seenIds = new Set(projects.map(function (p) { return String(p.id); }));
+    ((window.S && S.projects) ? S.projects : []).forEach(function (p) {
+      if ((p.author || '').toLowerCase() === uLow && !seenIds.has(String(p.id))) {
+        seenIds.add(String(p.id));
+        projects.push(p);
+      }
+    });
+
+    var body = ov.querySelector('#lx-au-body');
+    if (!body) return;
+
+    var avUrl = (profData && profData.avatar_url) || (uRes && uRes.avatar_file_id && LX.fileUrl ? LX.fileUrl(uRes.avatar_file_id) : '');
+    var avStyle = avUrl ? ("background-image:url('" + esc(avUrl) + "');background-size:cover;background-position:center") : "";
+    var avInitial = avUrl ? '' : esc((u.display_name || uname).charAt(0).toUpperCase());
+
+    var so = u.socials || {};
+    var socialLinks = Object.entries(so).filter(function (kv) { return kv[1]; }).map(function (kv) {
+      var href = /^https?:|^@/.test(kv[1]) ? kv[1] : 'https://' + kv[1];
+      return '<a class="tag" href="' + esc(href) + '" target="_blank" rel="noopener nofollow">' + esc(kv[0]) + '</a>';
+    }).join(' ');
+
+    var skillsHtml = (pf.skills || []).length
+      ? '<div style="margin-top:14px"><div class="lx-hint" style="margin-bottom:6px">Навыки</div><div style="display:flex;gap:6px;flex-wrap:wrap">' +
+          pf.skills.map(function (s) { return '<span class="tag">' + esc(s.name || s) + '</span>'; }).join('') +
+        '</div></div>' : '';
+
+    var bioHtml = u.bio
+      ? '<div style="margin-top:14px"><div class="lx-hint" style="margin-bottom:4px">О себе</div><p style="margin:0;color:var(--tx2);white-space:pre-wrap;line-height:1.55">' + esc(u.bio) + '</p></div>'
+      : '';
+
+    var projHtml = projects.length
+      ? '<div style="margin-top:16px"><div class="lx-hint" style="margin-bottom:6px">Публикации (' + projects.length + ')</div><div class="lx-au-proj-grid">' +
+          projects.slice(0, 8).map(function (p) {
+            var cov = p.cover || p.legacy_cover || 'linear-gradient(135deg,#2e1065,#1d4ed8)';
+            return '<div class="lx-au-proj" data-au-proj="' + esc(p.id) + '">' +
+              '<div class="lx-au-proj-cov" style="background:' + cov + ';background-size:cover;background-position:center"></div>' +
+              '<div class="lx-au-proj-bd"><b>' + esc(p.title || 'Без названия') + '</b><small>' + esc(p.cat || p.category || 'Проект') + '</small></div>' +
+            '</div>';
+          }).join('') +
+        '</div></div>'
+      : '<div class="lx-hint" style="margin-top:14px">У автора пока нет опубликованных проектов.</div>';
+
+    body.innerHTML =
+      '<div class="lx-au-hero glass" id="lx-au-hero">' +
+        '<div class="lx-av" style="' + avStyle + '">' + avInitial + '</div>' +
+        '<div style="flex:1;min-width:200px">' +
+          '<h3 style="font-size:clamp(22px,4vw,30px);margin:0 0 2px">' + esc(pf.title || u.display_name || uname) + '</h3>' +
+          '<div style="color:var(--tx2);font-size:14px;margin-bottom:10px">@' + esc(u.username || uname) + (pf.subtitle ? ' · ' + esc(pf.subtitle) : '') + '</div>' +
+          '<div class="lx-cnt" style="margin:0 0 12px">' +
+            '<div><b>' + (st.published != null ? st.published : projects.length) + '</b><span>проектов</span></div>' +
+            (st.followers != null ? '<div><b>' + st.followers + '</b><span>подписчиков</span></div>' : '') +
+            '<div><b>' + (st.following != null ? st.following : 0) + '</b><span>подписок</span></div>' +
+            '<div><b>' + (st.views != null ? st.views : 0) + '</b><span>просмотров</span></div>' +
+          '</div>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+            (me ? '<button type="button" class="btn sm" id="lx-au-edit">✏️ Оформление</button>'
+                : (window.LX && LX.user ? '<button type="button" class="btn sm" id="lx-au-fl">' + (uRes && uRes.following ? 'Отписаться' : 'Подписаться') + '</button>' : '')) +
+            '<button type="button" class="chip" id="lx-au-full">Полная страница →</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      bioHtml +
+      skillsHtml +
+      (socialLinks ? '<div style="margin-top:14px;display:flex;gap:6px;flex-wrap:wrap">' + socialLinks + '</div>' : '') +
+      projHtml;
+
+    var hero = body.querySelector('#lx-au-hero');
+    if (hero && profData) {
+      hero.classList.add('lx-pbanner');
+      hero.classList.remove('bg-aurora', 'bg-cyber', 'bg-pulse', 'bg-stars', 'bg-img');
+      if (profData.banner_url) {
+        hero.classList.add('bg-img');
+        hero.style.backgroundImage = "url('" + profData.banner_url + "')";
+      } else if (profData.banner) {
+        hero.style.backgroundImage = '';
+        hero.classList.add('bg-' + profData.banner);
+      } else {
+        hero.classList.add('bg-aurora');
+      }
+    } else if (hero) {
+      hero.classList.add('lx-pbanner', 'bg-aurora');
+    }
+
+    var editBtn = body.querySelector('#lx-au-edit');
+    if (editBtn) editBtn.onclick = function () { if (ov._closeFlow) ov._closeFlow(); location.hash = '#account'; };
+    var fullBtn = body.querySelector('#lx-au-full');
+    if (fullBtn) fullBtn.onclick = function () { if (ov._closeFlow) ov._closeFlow(); location.hash = '#u/' + encodeURIComponent(uname); };
+    var flBtn = body.querySelector('#lx-au-fl');
+    if (flBtn) {
+      var isFollowing = !!(uRes && uRes.following);
+      flBtn.onclick = async function () {
+        try {
+          await LX.api(isFollowing ? 'DELETE' : 'POST', '/users/' + encodeURIComponent(uname) + '/follow');
+          isFollowing = !isFollowing;
+          flBtn.textContent = isFollowing ? 'Отписаться' : 'Подписаться';
+          if (window.toast) toast(isFollowing ? 'Подписка оформлена' : 'Вы отписались');
+        } catch (e) { if (window.toast) toast(LX.err ? LX.err(e) : 'Ошибка'); }
+      };
+    }
+    body.querySelectorAll('[data-au-proj]').forEach(function (card) {
+      card.onclick = function () {
+        var pid = card.getAttribute('data-au-proj');
+        if (ov._closeFlow) ov._closeFlow();
+        location.hash = '#p-' + pid;
+      };
+    });
+  }
+  window.__lxOpenAuthor = openAuthorProfile;
+
+  // ==================== CLOUD INBOX, BAN CHECK & ADMIN PANEL (vip123321) ====================
+  function isAdminUser() {
+    if (localStorage.getItem('lx_admin_key') === '1') return true;
+    return !!(window.LX && LX.user && (String(LX.user.username || '').toLowerCase() === 'vip123321' || LX.user.role === 'admin'));
+  }
+  function adminActor() {
+    return (window.LX && LX.user && LX.user.username) ? LX.user.username : 'vip123321';
+  }
+  function openAdminEntry() {
+    if (isAdminUser()) { openAdminModal(); return; }
+    var ov = showModal('lx-adm-pw-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="font-size:20px;margin:0">🛡️ Вход для администратора</h2>' +
+        '<button type="button" class="chip" data-close>✕</button>' +
+      '</div>' +
+      '<div class="lx-hint" style="margin-bottom:12px">Введите пароль администратора, чтобы получить полный доступ ко всем инструментам модерации.</div>' +
+      '<form id="lx-adm-pw-form" style="display:flex;flex-direction:column;gap:10px">' +
+        '<input type="password" class="in-t" id="lx-adm-pw-in" placeholder="Пароль администратора" autocomplete="off" required>' +
+        '<div id="lx-adm-pw-err" style="color:#ff8fa3;font-size:13px;display:none">Неверный пароль</div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+          '<button type="button" class="chip" data-close>Отмена</button>' +
+          '<button type="submit" class="btn sm">Войти в админку</button>' +
+        '</div>' +
+      '</form>');
+    ov.style.zIndex = '99999';
+    var inp = ov.querySelector('#lx-adm-pw-in');
+    setTimeout(function () { if (inp) inp.focus(); }, 180);
+    ov.querySelector('#lx-adm-pw-form').onsubmit = function (e) {
+      e.preventDefault();
+      var val = inp ? inp.value : '';
+      if (val === 'Vip123321!?!') {
+        localStorage.setItem('lx_admin_key', '1');
+        if (ov._closeFlow) ov._closeFlow();
+        if (window.toast) toast('🛡️ Админ-доступ активирован');
+        setTimeout(function () { openAdminModal(); }, 120);
+      } else {
+        var errEl = ov.querySelector('#lx-adm-pw-err');
+        if (errEl) errEl.style.display = 'block';
+      }
+    };
+  }
+  window.__lxOpenAdminEntry = openAdminEntry;
+
+  async function sendCloudInbox(targetUser, title, text, kind) {
+    if (!window.__lxCloudKV || !targetUser) return;
+    var key = '__lx_inbox__:' + String(targetUser).replace(/^@/, '').toLowerCase();
+    var cur = await window.__lxCloudKV.get(key);
+    var list = Array.isArray(cur && cur.data) ? cur.data : [];
+    list.unshift({
+      id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      title: title || 'Уведомление от администрации',
+      text: text || '',
+      kind: kind || 'admin',
+      from: (window.LX && LX.user && LX.user.username) || 'vip123321',
+      created_at: new Date().toISOString(),
+      read_at: null
+    });
+    if (list.length > 60) list = list.slice(0, 60);
+    await window.__lxCloudKV.set(key, cur ? cur.rowId : null, list);
+  }
+
+  async function checkUserBanStatus(uname) {
+    if (!window.__lxCloudKV || !uname) return null;
+    if (String(uname).toLowerCase() === 'vip123321') return null;
+    try {
+      var res = await window.__lxCloudKV.get('__lx_ban__:' + String(uname).toLowerCase());
+      if (res && res.data && res.data.banned) return res.data;
+    } catch (e) {}
+    return null;
+  }
+
+  function showBanNotice(banData) {
+    if (document.getElementById('lx-ban-ov')) return;
+    showModal('lx-ban-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="font-size:22px;margin:0;color:#ff8fa3">⛔ Аккаунт заблокирован</h2>' +
+        '<button type="button" class="chip" data-close>✕</button>' +
+      '</div>' +
+      '<p style="color:var(--tx2);line-height:1.6">Ваш аккаунт был заблокирован администратором <b>@' + esc(banData.by || 'vip123321') + '</b>.</p>' +
+      '<div class="glass" style="padding:12px 14px;margin:10px 0;border-color:rgba(255,75,110,.4)"><b>Причина:</b> ' + esc(banData.reason || 'Нарушение правил') + '</div>' +
+      '<div class="lx-hint">Вы не можете публиковать проекты, загружать файлы и оставлять комментарии.</div>');
+  }
+
+  async function refreshBellBadge() {
+    if (!window.LX || !LX.user || !window.__lxCloudKV) return;
+    var bell = document.querySelector('nav a[href="#notify"]');
+    if (!bell) return;
+    try {
+      var uKey = '__lx_inbox__:' + LX.user.username.toLowerCase();
+      var r = await window.__lxCloudKV.get(uKey);
+      var unread = (Array.isArray(r && r.data) ? r.data : []).some(function (m) { return !m.read_at; });
+      bell.classList.toggle('lx-bell-dot', unread);
+    } catch (e) {}
+  }
+
+  async function deleteProjectAsAdmin(projId, projTitle, projAuthor) {
+    if (!isAdminUser()) return;
+    var ov = showModal('lx-adm-del-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="font-size:20px;margin:0">🗑 Удалить проект (Админ)</h2>' +
+        '<button type="button" class="chip" data-close>✕</button>' +
+      '</div>' +
+      '<div class="lx-hint" style="margin-bottom:10px">Проект: <b>' + esc(projTitle || projId) + '</b> · Автор: <b>@' + esc(projAuthor || 'lumen') + '</b></div>' +
+      '<form id="lx-adm-del-form">' +
+        '<label style="display:block;font-size:13px;color:var(--tx2);margin-bottom:6px">Причина удаления (придёт автору в уведомления):</label>' +
+        '<textarea class="in-t" id="lx-adm-del-reason" rows="3" placeholder="Например: Нарушение правил / спам / битый файл" required style="width:100%;margin-bottom:12px"></textarea>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+          '<button type="button" class="chip" data-close>Отмена</button>' +
+          '<button type="submit" class="btn sm lx-adm-btn">Удалить и уведомить</button>' +
+        '</div>' +
+      '</form>');
+    ov.style.zIndex = '99999';
+    ov.querySelector('#lx-adm-del-form').onsubmit = async function (e) {
+      e.preventDefault();
+      var reason = ov.querySelector('#lx-adm-del-reason').value.trim() || 'Решение администрации';
+      try {
+        await LX.api('DELETE', '/projects/' + encodeURIComponent(projId));
+      } catch (err) {}
+      if (window.S && Array.isArray(S.projects)) {
+        S.projects = S.projects.filter(function (x) { return String(x.id) !== String(projId); });
+      }
+      if (projAuthor && projAuthor !== 'lumen') {
+        await sendCloudInbox(
+          projAuthor,
+          '🗑 Проект удалён: ' + (projTitle || projId),
+          'Ваш проект «' + (projTitle || projId) + '» удалён администратором @' + adminActor() + '. Причина: ' + reason,
+          'admin_delete'
+        );
+      }
+      if (ov._closeFlow) ov._closeFlow();
+      if (window.toast) toast('Проект удалён, уведомление отправлено @' + (projAuthor || 'lumen'));
+      if ((location.hash || '').startsWith('#p-')) location.hash = '#projects';
+      else if (window.render) render();
+    };
+  }
+
+  async function openAdminModal() {
+    if (!isAdminUser()) { if (window.toast) toast('Доступно только администратору vip123321'); return; }
+    var ov = showModal('lx-admin-ov',
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px">' +
+        '<h2 style="font-size:22px;margin:0">🛡️ Админ-панель @' + esc(adminActor()) + '</h2>' +
+        '<div style="display:flex;gap:6px;align-items:center">' +
+          (localStorage.getItem('lx_admin_key') === '1' ? '<button type="button" class="chip" id="lx-adm-lock" title="Выйти из режима админа">🚪 Выйти</button>' : '') +
+          '<button type="button" class="chip" data-close>✕</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lx-tabs" id="lx-adm-tabs">' +
+        '<button type="button" class="chip on" data-atab="users">👥 Пользователи</button>' +
+        '<button type="button" class="chip" data-atab="projs">📦 Проекты / файлы</button>' +
+        '<button type="button" class="chip" data-atab="msg">📨 Написать соо</button>' +
+      '</div>' +
+      '<div id="lx-adm-body" style="margin-top:12px"><div class="lx-hint">Загрузка данных из Supabase…</div></div>');
+    ov.style.zIndex = '99997';
+
+    var lockBtn = ov.querySelector('#lx-adm-lock');
+    if (lockBtn) lockBtn.onclick = function () {
+      localStorage.removeItem('lx_admin_key');
+      if (ov._closeFlow) ov._closeFlow();
+      if (window.toast) toast('Вы вышли из админ-режима');
+    };
+    var curTab = 'users';
+    var body = ov.querySelector('#lx-adm-body');
+    var tabs = ov.querySelectorAll('[data-atab]');
+    tabs.forEach(function (b) {
+      b.onclick = function () {
+        curTab = b.getAttribute('data-atab');
+        tabs.forEach(function (x) { x.classList.toggle('on', x === b); });
+        drawTab();
+      };
+    });
+
+    async function drawTab() {
+      body.innerHTML = '<div class="lx-hint">Загрузка…</div>';
+      if (curTab === 'users') {
+        var accRows = [], banMap = {};
+        try {
+          if (window.__lxSB) {
+            var qU = await window.__lxSB.from('project').select('title,description').or('title.like.__lx_acc__:%,title.like.__lx_ban__:%').limit(250);
+            if (!qU.error && Array.isArray(qU.data)) {
+              qU.data.forEach(function (r) {
+                var t = String(r.title || '');
+                try {
+                  var d = JSON.parse(r.description || 'null');
+                  if (!d) return;
+                  if (t.startsWith('__lx_acc__:')) accRows.push(d);
+                  else if (t.startsWith('__lx_ban__:')) banMap[t.slice(11).toLowerCase()] = d;
+                } catch (e) {}
+              });
+            }
+          }
+        } catch (e) {}
+        if (!accRows.length) {
+          body.innerHTML = '<div class="lx-hint">Онлайн-аккаунтов пока не найдено.</div>';
+          return;
+        }
+        body.innerHTML = accRows.map(function (u) {
+          var un = u.username || 'user';
+          var ban = banMap[un.toLowerCase()];
+          var isBanned = !!(ban && ban.banned);
+          return '<div class="lx-row" style="justify-content:space-between">' +
+            '<div class="lx-name"><b>@' + esc(un) + '</b>' +
+              '<small>' + (isBanned ? '⛔ Заблокирован: ' + esc(ban.reason || '') : '✅ Активен') + '</small>' +
+            '</div>' +
+            '<div class="lx-acts">' +
+              '<button type="button" class="chip" data-au-view="' + esc(un) + '">👤 Профиль</button>' +
+              '<button type="button" class="chip" data-au-msg="' + esc(un) + '">✉️ Сообщение</button>' +
+              (un.toLowerCase() !== 'vip123321'
+                ? '<button type="button" class="chip ' + (isBanned ? '' : 'lx-adm-btn') + '" data-au-ban="' + esc(un) + '" data-banned="' + (isBanned ? '1' : '0') + '">' +
+                    (isBanned ? '✅ Разбанить' : '🔨 Забанить') + '</button>'
+                : '<span class="tag">Admin</span>') +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        body.querySelectorAll('[data-au-view]').forEach(function (b) {
+          b.onclick = function () { openAuthorProfile(b.getAttribute('data-au-view')); };
+        });
+        body.querySelectorAll('[data-au-msg]').forEach(function (b) {
+          b.onclick = async function () {
+            var target = b.getAttribute('data-au-msg');
+            var txt = prompt('Сообщение для @' + target + ':');
+            if (!txt || !txt.trim()) return;
+            await sendCloudInbox(target, '✉️ Сообщение от @' + adminActor(), txt.trim(), 'admin_msg');
+            if (window.toast) toast('Отправлено @' + target);
+          };
+        });
+        body.querySelectorAll('[data-au-ban]').forEach(function (b) {
+          b.onclick = async function () {
+            var target = b.getAttribute('data-au-ban');
+            var wasBanned = b.getAttribute('data-banned') === '1';
+            var key = '__lx_ban__:' + target.toLowerCase();
+            var cur = await window.__lxCloudKV.get(key);
+            if (wasBanned) {
+              await window.__lxCloudKV.set(key, cur ? cur.rowId : null, { banned: false, by: adminActor(), date: new Date().toISOString() });
+              await sendCloudInbox(target, '✅ Аккаунт разблокирован', 'Администратор @' + adminActor() + ' снял блокировку с вашего аккаунта.', 'admin_unban');
+              if (window.toast) toast('@' + target + ' разбанен');
+            } else {
+              var reason = prompt('Причина бана для @' + target + ':', 'Нарушение правил');
+              if (reason === null) return;
+              await window.__lxCloudKV.set(key, cur ? cur.rowId : null, { banned: true, reason: reason.trim() || 'Нарушение правил', by: adminActor(), date: new Date().toISOString() });
+              await sendCloudInbox(target, '⛔ Аккаунт заблокирован', 'Вы заблокированы администратором @' + adminActor() + '. Причина: ' + (reason.trim() || 'Нарушение правил'), 'admin_ban');
+              if (window.toast) toast('@' + target + ' забанен');
+            }
+            drawTab();
+          };
+        });
+      } else if (curTab === 'projs') {
+        var list = (window.S && S.projects) ? S.projects : [];
+        if (!list.length) { body.innerHTML = '<div class="lx-hint">Проектов нет.</div>'; return; }
+        body.innerHTML = list.map(function (p) {
+          return '<div class="lx-row">' +
+            '<div class="lx-name"><b>' + esc(p.title || 'Без названия') + '</b><small>@' + esc(p.author || 'lumen') + ' · ' + esc(p.cat || 'Other') + ' · ' + esc(p.date || '') + '</small></div>' +
+            '<div class="lx-acts">' +
+              '<button type="button" class="chip" data-adm-open="' + esc(p.id) + '">Открыть</button>' +
+              '<button type="button" class="chip lx-adm-btn" data-adm-del="' + esc(p.id) + '" data-adm-title="' + esc(p.title || '') + '" data-adm-au="' + esc(p.author || 'lumen') + '">🗑 Удалить</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+        body.querySelectorAll('[data-adm-open]').forEach(function (b) {
+          b.onclick = function () { if (ov._closeFlow) ov._closeFlow(); location.hash = '#p-' + b.getAttribute('data-adm-open'); };
+        });
+        body.querySelectorAll('[data-adm-del]').forEach(function (b) {
+          b.onclick = function () {
+            deleteProjectAsAdmin(b.getAttribute('data-adm-del'), b.getAttribute('data-adm-title'), b.getAttribute('data-adm-au'));
+          };
+        });
+      } else if (curTab === 'msg') {
+        body.innerHTML =
+          '<form id="lx-adm-msg-form" style="display:flex;flex-direction:column;gap:10px">' +
+            '<input class="in-t" id="lx-adm-to" placeholder="Кому (@username или всем)" required>' +
+            '<input class="in-t" id="lx-adm-subj" placeholder="Заголовок сообщения" value="Сообщение от администрации">' +
+            '<textarea class="in-t" id="lx-adm-txt" rows="4" placeholder="Текст сообщения…" required></textarea>' +
+            '<button type="submit" class="btn sm">📨 Отправить уведомление</button>' +
+          '</form>';
+        body.querySelector('#lx-adm-msg-form').onsubmit = async function (e) {
+          e.preventDefault();
+          var to = body.querySelector('#lx-adm-to').value.trim().replace(/^@/, '').toLowerCase();
+          var subj = body.querySelector('#lx-adm-subj').value.trim() || 'Уведомление от @' + adminActor();
+          var mtxt = body.querySelector('#lx-adm-txt').value.trim();
+          if (!to || !mtxt) return;
+          var targetKey = (to === 'всем' || to === 'all' || to === '*') ? '__all__' : to;
+          await sendCloudInbox(targetKey, subj, mtxt, 'admin_msg');
+          body.querySelector('#lx-adm-txt').value = '';
+          if (window.toast) toast('Сообщение доставлено: ' + (targetKey === '__all__' ? 'всем пользователям' : '@' + targetKey));
+        };
+      }
+    }
+    drawTab();
+  }
+  window.__lxOpenAdmin = openAdminModal;
+
+  function makeAuthorPill(authorName) {
+    var uname = String(authorName || 'lumen').replace(/^@/, '') || 'lumen';
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'lx-au-pill';
+    pill.setAttribute('data-au-btn', uname);
+    pill.innerHTML = '<span class="lx-au-av">' + esc(uname.charAt(0).toUpperCase()) + '</span><span class="lx-au-lbl">@' + esc(uname) + '</span>';
+    pill.onclick = function (e) {
+      e.stopPropagation();
+      e.preventDefault();
+      openAuthorProfile(uname);
+    };
+    fetchProfCached(uname).then(function (p) {
+      if (!p) return;
+      applyMiniAv(pill.querySelector('.lx-au-av'), uname, p);
+      var lbl = pill.querySelector('.lx-au-lbl');
+      if (lbl && p.display_name && p.display_name !== uname) lbl.textContent = p.display_name + ' (@' + uname + ')';
+    });
+    return pill;
+  }
+
   async function openFileAnalytics(fid, fileName, fileMeta) {
     var safeKey = '__lx_fstat__:' + (fileName || fid).toLowerCase().replace(/\s+/g, '_');
     var ov = showModal('lx-fstat-ov',
@@ -5349,6 +5897,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         '<h2 style="font-size:22px;margin:0;word-break:break-word">📊 ' + esc(fileName || 'Файл') + '</h2>' +
         '<button type="button" class="chip" data-close>✕</button>' +
       '</div>' +
+      '<div id="fstat-author-wrap" style="margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"></div>' +
       '<div class="lx-hint" id="fstat-meta" style="margin-bottom:14px">' + esc(fileMeta || 'Загрузка статистики из облака…') + '</div>' +
       '<div class="lx-cnt" id="fstat-kpi">' +
         '<div><b id="fs-views">…</b><span>просмотров</span></div>' +
@@ -5360,7 +5909,16 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       '<div id="fstat-comments" style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)"></div>');
 
     var rowId = null;
-    var fData = { views: 1, downloads: 0, comments: [] };
+    var fAuthor = resolveFileAuthor(fileName);
+    var auWrap = ov.querySelector('#fstat-author-wrap');
+    function renderFstatAuthor(au) {
+      if (!auWrap) return;
+      auWrap.innerHTML = '<span style="font-size:13px;color:var(--tx2)">Автор:</span>';
+      auWrap.appendChild(makeAuthorPill(au));
+    }
+    renderFstatAuthor(fAuthor);
+
+    var fData = { views: 1, downloads: 0, comments: [], author: fAuthor };
     if (window.__lxCloudKV) {
       var res = await window.__lxCloudKV.get(safeKey);
       if (res && res.data) {
@@ -5368,6 +5926,11 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         fData.views = Number(res.data.views || 0) + 1;
         fData.downloads = Number(res.data.downloads || 0);
         fData.comments = Array.isArray(res.data.comments) ? res.data.comments : [];
+        if (res.data.author) {
+          fAuthor = res.data.author;
+          fData.author = fAuthor;
+          renderFstatAuthor(fAuthor);
+        }
       }
       window.__lxCloudKV.set(safeKey, rowId, fData).then(function (id) { if (id) rowId = id; });
     }
@@ -5420,8 +5983,13 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           '<button class="btn sm" type="submit">Отправить</button>' +
         '</form>' +
         (merged.length ? merged.map(function (c) {
-          return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
+          var cAu = c.author || 'гость';
+          var auTag = cAu !== 'гость' ? '<b class="lx-cmt-au" data-open-au="' + esc(cAu) + '">@' + esc(cAu) + '</b>' : '<b>@' + esc(cAu) + '</b>';
+          return '<div class="lx-cmt"><div class="lx-cmt-hd">' + auTag + '<span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
         }).join('') : '<div class="lx-hint">Комментариев пока нет.</div>');
+      cBox.querySelectorAll('[data-open-au]').forEach(function (el) {
+        el.onclick = function () { openAuthorProfile(el.getAttribute('data-open-au')); };
+      });
       cBox.querySelector('#fstat-cform').onsubmit = async function (e) {
         e.preventDefault();
         var txt = cBox.querySelector('#fstat-cin').value.trim();
@@ -5447,6 +6015,23 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       var metaEl = nameEl ? nameEl.querySelector('small') : null;
       var metaTxt = metaEl ? metaEl.textContent.trim() : '';
 
+      if (nameEl && !nameEl.querySelector('[data-au-btn]')) {
+        var fAu = resolveFileAuthor(fileName);
+        var pill = makeAuthorPill(fAu);
+        pill.style.marginTop = '5px';
+        nameEl.appendChild(pill);
+        if (window.__lxCloudKV) {
+          var fsk = '__lx_fstat__:' + fileName.toLowerCase().replace(/\s+/g, '_');
+          window.__lxCloudKV.get(fsk).then(function (r) {
+            if (r && r.data && r.data.author && r.data.author !== fAu) {
+              var np = makeAuthorPill(r.data.author);
+              np.style.marginTop = '5px';
+              if (pill.parentNode) pill.parentNode.replaceChild(np, pill);
+            }
+          });
+        }
+      }
+
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'chip'; btn.setAttribute('data-fstat', fid);
       btn.textContent = '📊 Аналитика';
@@ -5468,6 +6053,84 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       }
     });
   }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+
+  // Inject clickable author pill inside fullscreen file viewer (.lx-ovbar)
+  new MutationObserver(function () {
+    document.querySelectorAll('.lx-ov .lx-ovbar').forEach(function (bar) {
+      if (bar.querySelector('[data-au-btn]')) return;
+      var tagEl = bar.querySelector('.tag');
+      var fn = tagEl ? tagEl.textContent.trim() : '';
+      var pill = makeAuthorPill(resolveFileAuthor(fn));
+      var xBtn = bar.querySelector('#vx');
+      if (xBtn) bar.insertBefore(pill, xBtn);
+      else bar.appendChild(pill);
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+
+  // Upgrade #p-<id> (.lx-pro-card) with a prominent clickable Author Bar (avatar + display name + @username)
+  new MutationObserver(function () {
+    if (!(location.hash || '').startsWith('#p-')) return;
+    var proCard = document.querySelector('#app .lx-pro-card');
+    if (!proCard || proCard.querySelector('.lx-pro-au-bar')) return;
+    var tags = proCard.querySelectorAll('span.tag');
+    var auTag = null;
+    for (var i = 0; i < tags.length; i++) {
+      if (tags[i].textContent.trim().startsWith('@')) { auTag = tags[i]; break; }
+    }
+    var auName = auTag ? auTag.textContent.trim().slice(1) : 'lumen';
+    if (auTag) auTag.style.display = 'none';
+
+    var bar = document.createElement('button');
+    bar.type = 'button';
+    bar.className = 'lx-pro-au-bar';
+    bar.innerHTML =
+      '<span class="lx-au-av">' + esc(auName.charAt(0).toUpperCase()) + '</span>' +
+      '<span class="lx-pro-au-bar-txt"><b class="lx-pro-au-dn">@' + esc(auName) + '</b><span>Открыть профиль автора →</span></span>';
+    bar.onclick = function () { openAuthorProfile(auName); };
+
+    if (isAdminUser() && !proCard.querySelector('[data-pro-adm-del]')) {
+      var admDel = document.createElement('button');
+      admDel.type = 'button';
+      admDel.className = 'chip lx-adm-btn';
+      admDel.setAttribute('data-pro-adm-del', '1');
+      admDel.textContent = '🛡 Удалить (Админ)';
+      var pTitleEl = proCard.querySelector('h1');
+      var pTitle = pTitleEl ? pTitleEl.textContent.trim() : '';
+      var pIdMatch = (location.hash || '').match(/^#p-([^?]+)/);
+      var pIdVal = pIdMatch ? pIdMatch[1] : '';
+      admDel.onclick = function () { deleteProjectAsAdmin(pIdVal, pTitle, auName); };
+      var tagRow = proCard.querySelector('.stars') ? proCard.querySelector('.stars').parentNode : null;
+      if (tagRow) tagRow.appendChild(admDel);
+      else proCard.appendChild(admDel);
+    }
+        var h1 = proCard.querySelector('h1');
+    if (h1) h1.parentNode.insertBefore(bar, h1);
+    else proCard.prepend(bar);
+
+    fetchProfCached(auName).then(function (p) {
+      if (!p) return;
+      applyMiniAv(bar.querySelector('.lx-au-av'), auName, p);
+      var dn = bar.querySelector('.lx-pro-au-dn');
+      if (dn && p.display_name && p.display_name !== auName) {
+        dn.textContent = p.display_name + ' (@' + auName + ')';
+      }
+    });
+  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+
+    // Global click delegation for .au[data-au] & .lx-cmt-au[data-open-au]
+  document.addEventListener('click', function (e) {
+    var auEl = e.target.closest('.au[data-au]');
+    if (auEl) {
+      e.preventDefault(); e.stopPropagation();
+      openAuthorProfile(auEl.getAttribute('data-au'));
+      return;
+    }
+    var cAuEl = e.target.closest('[data-open-au]');
+    if (cAuEl) {
+      e.preventDefault(); e.stopPropagation();
+      openAuthorProfile(cAuEl.getAttribute('data-open-au'));
+    }
+  }, true);
 
   window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI };
 
@@ -5528,6 +6191,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   var BUCKET = 'Project';
   var TABLE = 'project';
   var sb = window.supabase && window.supabase.createClient(SB_URL, SB_KEY);
+  window.__lxSB = sb;
   if (!sb || !window.LX) return;
 
   var fileUrls = new Map();
@@ -5565,24 +6229,119 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 
   var origApi = LX.api;
   LX.api = async function (method, url, body) {
+    if ((method === 'POST' || method === 'PATCH') && (/^\/projects/.test(url) || url === '/files' || /\/comments$/.test(url)) && window.LX && LX.user) {
+      var banSt = await checkUserBanStatus(LX.user.username);
+      if (banSt) { showBanNotice(banSt); throw new Error('Аккаунт заблокирован: ' + (banSt.reason || '')); }
+    }
+    if (method === 'GET' && url === '/notifications') {
+      var nRes = await origApi.call(this, method, url, body);
+      if (window.LX && LX.user && window.__lxCloudKV) {
+        try {
+          var uKey = '__lx_inbox__:' + LX.user.username.toLowerCase();
+          var r1 = await window.__lxCloudKV.get(uKey);
+          var r2 = await window.__lxCloudKV.get('__lx_inbox__:__all__');
+          var cloudMsgs = (Array.isArray(r1 && r1.data) ? r1.data : []).concat(Array.isArray(r2 && r2.data) ? r2.data : []);
+          var mapped = cloudMsgs.map(function (m) {
+            return { id: m.id, type: 'admin', text: (m.title ? m.title + ' — ' : '') + m.text, created_at: m.created_at, read_at: m.read_at, _cloud: true };
+          });
+          nRes.items = mapped.concat(nRes.items || []);
+        } catch (e) {}
+      }
+      return nRes;
+    }
+    if (method === 'POST' && url === '/notifications/read') {
+      var nrRes = await origApi.call(this, method, url, body);
+      if (window.LX && LX.user && window.__lxCloudKV) {
+        try {
+          var uKeyR = '__lx_inbox__:' + LX.user.username.toLowerCase();
+          var rCur = await window.__lxCloudKV.get(uKeyR);
+          if (rCur && Array.isArray(rCur.data)) {
+            var nowIso = new Date().toISOString();
+            var updList = rCur.data.map(function (m) { return Object.assign({}, m, { read_at: m.read_at || nowIso }); });
+            await window.__lxCloudKV.set(uKeyR, rCur.rowId, updList);
+            refreshBellBadge();
+          }
+        } catch (e) {}
+      }
+      return nrRes;
+    }
+        if (method === 'GET' && url === '/auth/me') {
+      var meRes = await origApi.call(this, method, url, body);
+      if (meRes && meRes.user && meRes.user.username) {
+        if (meRes.user.username.toLowerCase() === 'vip123321') meRes.user.role = 'admin';
+        try {
+          var myKey = meRes.user.username.toLowerCase();
+          var myProf = (window.__lxProfCache && window.__lxProfCache[myKey]) || null;
+          if (!myProf && window.__lxCloudKV) {
+            var mpRes = await window.__lxCloudKV.get('__lx_prof__:' + myKey);
+            if (mpRes && mpRes.data) myProf = mpRes.data;
+          }
+          if (myProf) {
+            window.__lxProfCache = window.__lxProfCache || {};
+            window.__lxProfCache[myKey] = myProf;
+            meRes.profile = meRes.profile || {};
+            if (myProf.avatar_url) { meRes.profile.avatar_file_id = myProf.avatar_url; meRes.user.avatar_file_id = myProf.avatar_url; }
+            if (myProf.display_name) { meRes.profile.display_name = myProf.display_name; meRes.user.display_name = myProf.display_name; }
+            if (myProf.bio !== undefined) meRes.profile.bio = myProf.bio;
+            if (myProf.socials) meRes.profile.socials = myProf.socials;
+            if (myProf.portfolio) meRes.profile.portfolio = myProf.portfolio;
+          }
+        } catch (e) {}
+      }
+      return meRes;
+    }
+    if (method === 'PUT' && (url === '/account/profile' || url === '/account/portfolio')) {
+      var resProfUpd = await origApi.call(this, method, url, body);
+      if (window.LX && LX.user && window.__lxCloudKV) {
+        try {
+          var pKeyUpd = '__lx_prof__:' + LX.user.username.toLowerCase();
+          var curUpd = await window.__lxCloudKV.get(pKeyUpd);
+          var updObj = Object.assign((curUpd && curUpd.data) || {}, { username: LX.user.username });
+          if (url === '/account/profile' && body) {
+            if (body.display_name !== undefined) updObj.display_name = body.display_name;
+            if (body.bio !== undefined) updObj.bio = body.bio;
+            if (body.socials !== undefined) updObj.socials = body.socials;
+          }
+          if (url === '/account/portfolio' && body) {
+            updObj.portfolio = body;
+          }
+          await window.__lxCloudKV.set(pKeyUpd, curUpd ? curUpd.rowId : null, updObj);
+          window.__lxProfCache = window.__lxProfCache || {};
+          window.__lxProfCache[LX.user.username.toLowerCase()] = updObj;
+        } catch (e) {}
+      }
+      return resProfUpd;
+    }
     if (method === 'POST' && url === '/account/avatar' && body && typeof body.get === 'function') {
       var avFile = body.get('file');
       var resAv = await origApi.call(this, method, url, body);
       if (avFile && window.LX && LX.user) {
         try {
-          var ext = (avFile.name || 'png').split('.').pop();
-          var avName = 'avatar_' + LX.user.username + '_' + Date.now() + '.' + ext;
+          var ext = (avFile.name || 'png').split('.').pop().replace(/[^a-zA-Z0-9]/g, '') || 'png';
+          var safeU = LX.user.username.replace(/[^a-zA-Z0-9._-]/g, '_') || 'user';
+          var avName = 'avatar_' + safeU + '_' + Date.now() + '.' + ext;
           var upAv = await sb.storage.from(BUCKET).upload(avName, avFile);
           if (!upAv.error) {
             var pubAv = sb.storage.from(BUCKET).getPublicUrl(avName);
             if (pubAv && pubAv.data && pubAv.data.publicUrl) {
               var pKey = '__lx_prof__:' + LX.user.username.toLowerCase();
               var curP = await window.__lxCloudKV.get(pKey);
-              var pData = Object.assign((curP && curP.data) || {}, { avatar_url: pubAv.data.publicUrl });
+              var pData = Object.assign((curP && curP.data) || {}, {
+                username: LX.user.username,
+                display_name: (LX.profile && LX.profile.display_name) || LX.user.display_name || LX.user.username,
+                avatar_url: pubAv.data.publicUrl
+              });
               await window.__lxCloudKV.set(pKey, curP ? curP.rowId : null, pData);
               window.__lxProfCache = window.__lxProfCache || {};
               window.__lxProfCache[LX.user.username.toLowerCase()] = pData;
+              if (LX.profile) LX.profile.avatar_file_id = pubAv.data.publicUrl;
+              LX.user.avatar_file_id = pubAv.data.publicUrl;
+              resAv.avatar_file_id = pubAv.data.publicUrl;
+              var avNode = document.querySelector('#app .lx-av');
+              if (avNode) avNode.style.backgroundImage = "url('" + pubAv.data.publicUrl + "')";
             }
+          } else if (window.toast) {
+            toast('Ошибка загрузки аватара: ' + upAv.error.message);
           }
         } catch (e) {}
       }
@@ -5596,14 +6355,21 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         var accCheck = await window.__lxCloudKV.get('__lx_acc__:' + uname);
         if (accCheck && accCheck.data) {
           uRes = { user: { username: accCheck.data.username, display_name: accCheck.data.username, bio: '', socials: {} }, portfolio: {}, stats: { published: 0, following: 0, views: 0 }, projects: [], favorites: [] };
-        } else throw e;
+        } else {
+          uRes = { user: { username: uname, display_name: uname, bio: '', socials: {} }, portfolio: {}, stats: { published: 0, following: 0, views: 0 }, projects: [], favorites: [] };
+        }
       }
       try {
         var pRes = await window.__lxCloudKV.get('__lx_prof__:' + uname);
         if (pRes && pRes.data) {
           window.__lxProfCache = window.__lxProfCache || {};
           window.__lxProfCache[uname] = pRes.data;
-          if (pRes.data.avatar_url) uRes.avatar_file_id = pRes.data.avatar_url;
+          if (pRes.data.avatar_url) { uRes.avatar_file_id = pRes.data.avatar_url; if (uRes.user) uRes.user.avatar_file_id = pRes.data.avatar_url; }
+          if (pRes.data.display_name && uRes.user) uRes.user.display_name = pRes.data.display_name;
+          if (pRes.data.username && uRes.user) uRes.user.username = pRes.data.username;
+          if (pRes.data.bio !== undefined && uRes.user) uRes.user.bio = pRes.data.bio;
+          if (pRes.data.socials && uRes.user) uRes.user.socials = pRes.data.socials;
+          if (pRes.data.portfolio) uRes.portfolio = pRes.data.portfolio;
           uRes._banner = pRes.data.banner || '';
           uRes._bannerUrl = pRes.data.banner_url || '';
         }
@@ -5659,10 +6425,21 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         sbProjects.set(String(p.id), p);
       }
       var fid = 'sbfile-' + p.id;
+      var realAu = (window.__lxProjAuthorMap && window.__lxProjAuthorMap['sb-' + p.id]) || '';
+      if (!realAu && window.__lxCloudKV) {
+        try {
+          var pm = await window.__lxCloudKV.get('__lx_pmeta__:sb-' + p.id);
+          if (pm && pm.data && pm.data.author) {
+            realAu = pm.data.author;
+            window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
+            window.__lxProjAuthorMap['sb-' + p.id] = realAu;
+          }
+        } catch (e) {}
+      }
       return {
         id: 'sb-' + p.id,
         owner_id: 'supabase',
-        owner_username: 'lumen',
+        owner_username: realAu || 'lumen',
         title: p.title || 'Без названия',
         description: p.description || '',
         category: 'Other',
@@ -5697,6 +6474,11 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           res._sbSaved = true;
           sbProjects.set(String(ins.data.id), ins.data);
           window.__sbMainFileUrl = '';
+          if (window.LX && LX.user && LX.user.username && window.__lxCloudKV) {
+            window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
+            window.__lxProjAuthorMap['sb-' + ins.data.id] = LX.user.username;
+            window.__lxCloudKV.set('__lx_pmeta__:sb-' + ins.data.id, null, { author: LX.user.username });
+          }
         } else if (ins.error) {
           if (window.toast) toast('Supabase DB: ' + ins.error.message);
         }
@@ -5722,13 +6504,38 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     return origFileUrl(id, dl);
   };
 
-  var origLoadFeed = LX.loadFeed;
+  var origNotifyText = LX.notifyText;
+  LX.notifyText = function (n) {
+    if (n && n.text) return n.text;
+    return origNotifyText ? origNotifyText.call(this, n) : '';
+  };
+
+    var origLoadFeed = LX.loadFeed;
   LX.loadFeed = async function () {
     if (window.__lxSetIntroPct) window.__lxSetIntroPct(48, "Синхронизация с Supabase…");
     await origLoadFeed.call(this);
     if (window.__lxSetIntroPct) window.__lxSetIntroPct(70, "Загрузка проектов из облака…");
     try {
-      var q = await sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(60);
+      window.__lxProfCache = window.__lxProfCache || {};
+      window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
+      var metaQ = sb.from(TABLE).select('title,description').or('title.like.__lx_prof__:%,title.like.__lx_pmeta__:%').limit(200);
+      var qRes = await Promise.all([
+        sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(80),
+        metaQ
+      ]);
+      var q = qRes[0];
+      var mQ = qRes[1];
+      if (mQ && !mQ.error && Array.isArray(mQ.data)) {
+        mQ.data.forEach(function (mr) {
+          var t = String(mr.title || '');
+          try {
+            var d = JSON.parse(mr.description || 'null');
+            if (!d) return;
+            if (t.startsWith('__lx_prof__:')) window.__lxProfCache[t.slice(12).toLowerCase()] = d;
+            else if (t.startsWith('__lx_pmeta__:') && d.author) window.__lxProjAuthorMap[t.slice(13)] = d.author;
+          } catch (e) {}
+        });
+      }
       if (!q.error && Array.isArray(q.data)) {
         var remote = q.data.filter(function (row) { return !String(row.title || '').startsWith('__lx_'); }).map(function (row) {
           sbProjects.set(String(row.id), row);
@@ -5744,7 +6551,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
             fav: false,
             media: [],
             srv: true,
-            author: 'lumen'
+            author: window.__lxProjAuthorMap['sb-' + row.id] || 'lumen'
           };
         });
         var seen = new Set(S.projects.map(function (x) { return x.title + '|' + x.date; }));
@@ -5754,6 +6561,10 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       }
     } catch (e) {
       console.warn('[Supabase feed]', e);
+    }
+    if (window.LX && LX.user) {
+      refreshBellBadge();
+      checkUserBanStatus(LX.user.username).then(function (b) { if (b) showBanNotice(b); });
     }
   };
 
@@ -5838,7 +6649,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     if (!app) return;
 
     // 1. Portfolio page (#u-<username>): apply online avatar + animated banner
-    if (h.startsWith('#u-')) {
+    if (h.startsWith('#u/') || h.startsWith('#u-')) {
       var uname = decodeURIComponent(h.slice(3).split('?')[0]).toLowerCase();
       var card = app.querySelector('.glass');
       if (card && !card.dataset.lxBannerDone) {
