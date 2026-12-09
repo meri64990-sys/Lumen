@@ -2,7 +2,7 @@
 <html lang="ru" class=""><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lumen — общий репозиторий</title>
-<meta name="description" content="Общий репозиторий творческих проектов: игры, сайты, видео, AI, дизайн, 3D."><meta name="theme-color" content="#08090C"><meta property="og:title" content="Lumen — портфолио"><meta property="og:description" content="Видео, AI, дизайн и моушн — цифровая галерея работ."><meta property="og:type" content="website">
+<meta name="description" content="Общий репозиторий творческих проектов: игры, сайты, видео, AI, дизайн, 3D."><meta name="theme-color" content="#08090C"><meta property="og:title" content="Lumen — общий репозиторий работ"><meta property="og:description" content="Общий репозиторий творческих проектов: игры, сайты, видео, AI, дизайн, 3D."><meta property="og:type" content="website">
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&amp;family=Manrope:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 :root{--bg:#08090C;--bg2:#101116;--card:#171920;--tx:#F5F5F7;--tx2:#858894;--v:#7C5CFF;--b:#4C8DFF;--line:rgba(255,255,255,.08);--ease:cubic-bezier(.22,1,.36,1);--d:'Syne','Segoe UI',sans-serif;--s:'Manrope','Segoe UI',system-ui,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -884,7 +884,11 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
         const slot = root.querySelector('#lx-html-slot-' + idx);
         if (!slot || !f) return;
         const u = LX.fileUrl(f.id);
-        slot.innerHTML = `<iframe src="${u}" sandbox="allow-scripts allow-forms allow-pointer-lock" style="width:100%;height:min(70vh,520px);border:1px solid var(--line);border-radius:16px;margin-top:12px;background:#fff"></iframe>`;
+        slot.innerHTML = `<iframe id="lx-hrun-${idx}" sandbox="allow-scripts allow-forms allow-pointer-lock" style="width:100%;height:min(70vh,520px);border:1px solid var(--line);border-radius:16px;margin-top:12px;background:#fff"></iframe>`;
+        const ifr = slot.querySelector(`#lx-hrun-${idx}`);
+        if (/^https?:\/\//i.test(u)) {
+          fetch(u).then(r => r.text()).then(hTxt => { if (ifr) ifr.srcdoc = hTxt; }).catch(() => { if (ifr) ifr.src = u; });
+        } else if (ifr) { ifr.src = u; }
         btn.remove();
       });
       root.querySelectorAll('[data-view-code]').forEach((btn) => btn.onclick = async () => {
@@ -1194,7 +1198,13 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
       body.innerHTML = `<div class="lx-crumbs"><button id="vp" class="chip on">Предпросмотр</button><button id="vc" class="chip">Код</button><button id="vr" class="chip">Обновить</button></div><div id="vv" style="flex:1;display:flex;flex-direction:column;min-height:0"></div>`;
       const show = (mode) => {
         const vv = body.querySelector('#vv');
-        if (mode === 'preview') vv.innerHTML = `<iframe src="${LX.previewUrl(f.id)}" sandbox="allow-scripts" title="Предпросмотр" style="flex:1"></iframe>`;
+        if (mode === 'preview') {
+          const pu = LX.previewUrl(f.id);
+          vv.innerHTML = `<iframe id="lx-vfr" sandbox="allow-scripts allow-forms allow-pointer-lock" title="Предпросмотр" style="flex:1;background:#fff"></iframe>`;
+          const vfr = vv.querySelector('#lx-vfr');
+          if (/^https?:\/\//i.test(pu)) { fetch(pu).then(r => r.text()).then(hTxt => { if (vfr) vfr.srcdoc = hTxt; }).catch(() => { if (vfr) vfr.src = pu; }); }
+          else if (vfr) vfr.src = pu;
+        }
         else codeView(vv, url, f.name);
         body.querySelector('#vp').classList.toggle('on', mode === 'preview');
         body.querySelector('#vc').classList.toggle('on', mode === 'code');
@@ -1410,7 +1420,7 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
 
 </script>
 <script>
-const DPW="dmlwMTIzMzIx";const rafT=f=>{let t=0;return()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;f()})}};const LITE=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||(matchMedia("(pointer:coarse)").matches&&innerWidth<700);if(LITE)document.documentElement.classList.add("lite");else{let n=0,t0=0,sl=0;const fm=t=>{if(t0){const d=t-t0;if(d>24)sl++;n++}t0=t;if(n<120)requestAnimationFrame(fm);else if(sl>30)document.documentElement.classList.add("lite")};setTimeout(()=>requestAnimationFrame(fm),6500)}const tc=p=>bgc(p.thumb||p.cover);
+const DPW_H="41edf55d8c9ac7dfbcdbc574c59766c94c2037359b2c4dc2f7cad2e313b520dd";const rafT=f=>{let t=0;return()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;f()})}};const LITE=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||(matchMedia("(pointer:coarse)").matches&&innerWidth<700);if(LITE)document.documentElement.classList.add("lite");else{let n=0,t0=0,sl=0;const fm=t=>{if(t0){const d=t-t0;if(d>24)sl++;n++}t0=t;if(n<120)requestAnimationFrame(fm);else if(sl>30)document.documentElement.classList.add("lite")};setTimeout(()=>requestAnimationFrame(fm),6500)}const tc=p=>bgc(p.thumb||p.cover);
 const CATS=["Games","Websites","Apps","Video Editing","AI Projects","Design","Motion Graphics","Photography","3D","Experiments","Other"];
 const G=(a,b,c)=>`linear-gradient(${c||135}deg,${a},${b})`;
 const SEED=[
@@ -1432,7 +1442,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const bgc=c=>c.startsWith("data:")?`url(${c})`:c;
 const pubs=()=>S.projects.filter(p=>p.pub);
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
-function words(t){return t.split(" ").map((w,i)=>`<span class="mask"><span style="animation-delay:${.15+i*.12}s">${esc(w)}</span></span>`).join(" ")}
+function words(t){return t.split(" ").map((w,i)=>`<span class="mask"><span style="animation-delay:${.15+i*.12}s">${esc(w)}</span></span>`).join("&#32;")}
 function card(p){return `<article class="card" data-id="${p.id}" tabindex="0" data-view><button class="fav ${S.favs.includes(p.id)?"on":""}" data-fav="${p.id}" aria-label="В избранное">♥</button><div class="im" style="background-image:${tc(p)}"></div>${badge(p)}<div class="ov"><div class="meta">${p.author?`<span class="au" data-au="${esc(p.author)}">@${esc(p.author)}</span>`:""}<span>${esc(p.cat)}</span><span>${p.date}</span>${rateOf(p.id)?`<span>★ ${rateOf(p.id)}</span>`:""}</div><h3>${esc(p.title)}</h3><div class="more">${esc(p.desc)}<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${p.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div></div></div></article>`}
 function bindCards(root){$$(".card",root).forEach(c=>{
  const hp=hm(S.projects.find(x=>x.id===c.dataset.id)||{});
@@ -1501,7 +1511,7 @@ function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.
 function mkThumb(u){return new Promise((res,rej)=>{const im=new Image();im.onerror=rej;im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.7))};im.src=u})}
 function readForm(){const d=draft;d.title=$("#f-t").value.trim();d.desc=$("#f-d").value;d.cat=$("#f-c").value;d.date=$("#f-dt").value||d.date;d.tags=$("#f-g").value.split(",").map(s=>s.trim()).filter(Boolean);const v=$("#f-v").value.trim();d.media=d.media.filter(m=>m.t!=="v");if(v)d.media.push({t:"v",u:v});return d}
 function bindAdmin(){
- const lg=$("#lg");if(lg)return lg.onsubmit=e=>{e.preventDefault();let pw=null;try{pw=localStorage.getItem("lumenpw")}catch(_){}const v=$("#pw").value.trim(),ok=x=>{try{return btoa(x)===DPW||(pw&&btoa(x)===pw)}catch(_){return false}};if(ok(v)||ok(v.toLowerCase()))auth=true;else return toast("Неверный пароль");render()};
+ const lg=$("#lg");if(lg)return lg.onsubmit=async e=>{e.preventDefault();let pw=null;try{pw=localStorage.getItem("lumenpw")}catch(_){}const v=$("#pw").value.trim(),ok=async x=>{try{if(pw&&btoa(x)===pw)return true;const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(x));const h=Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");return h===DPW_H}catch(_){return false}};if(await ok(v)||await ok(v.toLowerCase()))auth=true;else return toast("Неверный пароль");render()};
  $("#out").onclick=()=>{auth=false;draft=ed=null;render()};
  $("#cf").onsubmit=e=>{e.preventDefault();S.cfg.name=$("#c-n").value.trim()||"Lumen";S.cfg.about=$("#c-a").value;S.cfg.hero=$("#c-h").value.trim()||undefined;S.cfg.sub=$("#c-s").value.trim()||undefined;S.cfg.email=$("#c-e").value;S.cfg.tg=$("#c-tg").value.trim();S.cfg.ig=$("#c-ig").value.trim();S.cfg.be=$("#c-be").value.trim();save();brand();toast("Сохранено")};
  $("#ex").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));a.download="portfolio-backup.json";a.click()};
@@ -1634,9 +1644,9 @@ function render(){const h=location.hash.slice(1)||"home",app=$("#app");let v;
  if(h==="projects"){v=projects()}else if(window.LX&&LX.handles(h)){v=LX.view(h)}else if(h.startsWith("p-")){v=project(h.slice(2))}else if(h==="review"){v=review()}else if(h==="board"){v=board()}else if(h==="admin"){v=admin()}else v=home();
  app.innerHTML=v;
  if(window.LX&&LX.handles(h)){LX.bind(h)}else if(h==="projects"){bindGal()}else if(h==="review")bindReview();else if(h==="board")bindBoard();else if(h==="admin")bindAdmin();else if(h.startsWith("p-")){bindStage(h.slice(2));const imgs=$$(".media img");imgs.forEach((im,k)=>im.onclick=()=>openLb(imgs.map(x=>x.src),k));$$("[data-tag]").forEach(a=>a.onclick=()=>{Q.q=a.dataset.tag;Q.cat="all";Q.favOnly=false});const s=$("#share");if(s)s.onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else{await navigator.clipboard.writeText(location.href);toast("Ссылка скопирована")}}catch(e){toast("Не удалось поделиться")}}}
- else{bindCards(app);$$("[data-cat]").forEach(a=>a.onclick=()=>{Q.cat=a.dataset.cat});$$("[data-n]").forEach(n=>{const T=+n.dataset.n,t0=performance.now();(function f(t){const k=Math.min(1,(t-t0)/1400);n.textContent=Math.round(T*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)});reveal();if(h==="about"||h==="contacts")setTimeout(()=>$("#"+h)&&$("#"+h).scrollIntoView({behavior:"smooth"}),300)}
+ else{bindCards(app);$$("[data-cat]").forEach(a=>a.onclick=()=>{Q.cat=a.dataset.cat});$$("[data-n]").forEach(n=>{const T=+n.dataset.n,t0=performance.now();(function f(t){const k=Math.max(0,Math.min(1,(t-t0)/1400));n.textContent=Math.round(T*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(f)})(t0)});reveal();if(h==="about"||h==="contacts")setTimeout(()=>$("#"+h)&&$("#"+h).scrollIntoView({behavior:"smooth"}),300)}
  if(!(h==="about"||h==="contacts"))scrollTo(0,0);if(h!=="admin"){draft=ed=null}}
-addEventListener("hashchange",()=>{const x=window.XF;window.XF=null;if(x&&location.hash.startsWith("#p-")){const old=snap(x.rect);render();scrollTo({top:0,behavior:"instant"});const pc=$(".pcover");if(pc)expandFrom(x,pc);endSnap(old,800);return}const o=window.XO;window.XO=null;if(o){appOpen(o);return}const c=$("#curtain");c.className="in";setTimeout(()=>{render();c.className="out"},560)});
+addEventListener("hashchange",()=>{const x=window.XF;window.XF=null;if(x&&location.hash.startsWith("#p-")){const old=snap(x.rect);render();scrollTo({top:0,behavior:"instant"});const pc=$(".pcover");if(pc)expandFrom(x,pc);endSnap(old,800);return}const o=window.XO;window.XO=null;if(o){appOpen(o);return}const c=$("#curtain");clearTimeout(window.__lxCurtainT);c.className="in";window.__lxCurtainT=setTimeout(()=>{render();c.className="out"},180)});
 let ly=0;const NV=$("nav"),PG=$("#prog"),TP=$("#top"),LK=$("#links");addEventListener("scroll",rafT(()=>{const y=scrollY,ih=innerHeight,h=document.documentElement.scrollHeight-ih,op=LK.classList.contains("open"),pc=$(".pcover"),imgs=$$(".media img"),ks=imgs.map(i=>{const r=i.getBoundingClientRect();return Math.max(0,1-Math.abs((r.top+r.height/2)/ih-.5)*2)});
  PG.style.transform=`scaleX(${h>0?y/h:0})`;NV.classList.toggle("hide",y>ly&&y>200&&!op);ly=y;if(pc)pc.style.backgroundPositionY=50+Math.min(30,y/12)+"%";TP.classList.toggle("on",y>700);imgs.forEach((i,n)=>i.style.setProperty("--z",(.94+ks[n]*.06).toFixed(3)))}),{passive:true});
 if(matchMedia("(hover:hover)").matches){let sx=0,sy=0;const sf=rafT(()=>{const s=$(".stack");if(!s)return;const x=sx/innerWidth-.5,y=sy/innerHeight-.5;$$(".c",s).forEach((c,i)=>c.style.translate=`${x*(i+1)*-18}px ${y*(i+1)*-14}px`)});addEventListener("mousemove",e=>{sx=e.clientX;sy=e.clientY;sf()},{passive:true})}
@@ -3603,7 +3613,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     muts.forEach(function (m) {
       m.addedNodes.forEach(function (n) {
         if (n.id === 'lxpubov' || n.id === 'pal' || n.id === 'lxkbdov') {
-          var card = n.querySelector('.glass, .pal, .kb, > div');
+          var card = n.querySelector('.glass, .pal, .kb, :scope > div');
           window.lxFlowOpen(n, card, window.__lxOriginRect);
         }
       });
@@ -3819,17 +3829,8 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     }
     var oldNavAdm = document.getElementById('lx-nav-adm');
     if (oldNavAdm) oldNavAdm.remove();
-    var linksEl = document.getElementById('links');
-    if (linksEl && !linksEl.querySelector('#lx-links-adm')) {
-      var nb = document.createElement('a');
-      nb.href = '#';
-      nb.id = 'lx-links-adm';
-      nb.className = 'lx-adm-btn';
-      nb.textContent = '🛡️ Админ';
-      nb.style.cssText = 'border-radius:999px;padding:6px 12px;font-size:13px';
-      nb.onclick = function (e) { e.preventDefault(); linksEl.classList.remove('open'); openAdminEntry(); };
-      linksEl.appendChild(nb);
-    }
+    var oldLinksAdm = document.getElementById('lx-links-adm');
+    if (oldLinksAdm) oldLinksAdm.remove();
   }, 1200);
 
     function openRandom() {
@@ -5388,7 +5389,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var pid = h.slice(2);
     var app = document.getElementById('app');
     if (!app || app.querySelector('#lx-react-bar')) return;
-    var host = app.querySelector('.glass, .pview, > div');
+    var host = app.querySelector('.glass, .pview, :scope > div');
     if (!host) return;
     var wrap = document.createElement('div');
     wrap.style.marginTop = '22px';
@@ -5579,6 +5580,10 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   window.__lxOpenAuthor = openAuthorProfile;
 
   // ==================== CLOUD INBOX, BAN CHECK & ADMIN PANEL (vip123321) ====================
+  async function lxSha256(str) {
+    var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str || '')));
+    return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+  }
   function isAdminUser() {
     if (localStorage.getItem('lx_admin_key') === '1') return true;
     return !!(window.LX && LX.user && (String(LX.user.username || '').toLowerCase() === 'vip123321' || LX.user.role === 'admin'));
@@ -5608,15 +5613,18 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     ov.querySelector('#lx-adm-pw-form').onsubmit = function (e) {
       e.preventDefault();
       var val = inp ? inp.value : '';
-      if (val === 'Vip123321!?!') {
-        localStorage.setItem('lx_admin_key', '1');
-        if (ov._closeFlow) ov._closeFlow();
-        if (window.toast) toast('🛡️ Админ-доступ активирован');
-        setTimeout(function () { openAdminModal(); }, 120);
-      } else {
-        var errEl = ov.querySelector('#lx-adm-pw-err');
-        if (errEl) errEl.style.display = 'block';
-      }
+      var ADMIN_H = 'a5f91871947fbd981ada6ee8964cbf1213580bff7cfd9172944efa723e377201';
+      lxSha256(val).then(function (h) {
+        if (h === ADMIN_H) {
+          localStorage.setItem('lx_admin_key', '1');
+          if (ov._closeFlow) ov._closeFlow();
+          if (window.toast) toast('🛡️ Админ-доступ активирован');
+          setTimeout(function () { openAdminModal(); }, 120);
+        } else {
+          var errEl = ov.querySelector('#lx-adm-pw-err');
+          if (errEl) errEl.style.display = 'block';
+        }
+      });
     };
   }
   window.__lxOpenAdminEntry = openAdminEntry;
@@ -6117,6 +6125,21 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     });
   }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
+    // Auto-load Supabase HTML into srcdoc for #review / openWin iframes
+  new MutationObserver(function () {
+    document.querySelectorAll('#wins iframe, .stage iframe').forEach(function (ifr) {
+      if (ifr.dataset.lxSrcdocLoaded) return;
+      var src = ifr.getAttribute('src') || '';
+      if (/^https?:\/\//i.test(src) && /\.html?(\?|$)/i.test(src)) {
+        ifr.dataset.lxSrcdocLoaded = '1';
+        fetch(src).then(function (r) { return r.text(); }).then(function (hTxt) {
+          ifr.removeAttribute('src');
+          ifr.srcdoc = hTxt;
+        }).catch(function () {});
+      }
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+
     // Global click delegation for .au[data-au] & .lx-cmt-au[data-open-au]
   document.addEventListener('click', function (e) {
     var auEl = e.target.closest('.au[data-au]');
@@ -6212,7 +6235,8 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     await origUpload.call(this, u);
     try {
       var safeName = Date.now() + '_' + u.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      var up = await sb.storage.from(BUCKET).upload(safeName, u.file);
+      var cType = u.file.type || (/\.html?$/i.test(u.file.name) ? 'text/html; charset=utf-8' : undefined);
+      var up = await sb.storage.from(BUCKET).upload(safeName, u.file, cType ? { contentType: cType } : undefined);
       if (!up.error) {
         var pub = sb.storage.from(BUCKET).getPublicUrl(safeName);
         if (pub && pub.data && pub.data.publicUrl) {
@@ -6379,8 +6403,9 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     if (method === 'POST' && url === '/auth/register' && body && body.username && body.password) {
       var resReg = await origApi.call(this, method, url, body);
       try {
+        var pwHash = await lxSha256(body.password);
         await window.__lxCloudKV.set('__lx_acc__:' + body.username.toLowerCase(), null, {
-          username: body.username, email: body.email || (body.username + '@lumen.local'), password: body.password
+          username: body.username, email: body.email || (body.username + '@lumen.local'), pw_hash: pwHash
         });
       } catch (e) {}
       return resReg;
@@ -6391,9 +6416,16 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       } catch (err) {
         try {
           var acc = await window.__lxCloudKV.get('__lx_acc__:' + body.login.toLowerCase());
-          if (acc && acc.data && acc.data.password === body.password) {
+          var lHash = await lxSha256(body.password);
+          var pwMatch = acc && acc.data && (acc.data.pw_hash === lHash || (acc.data.password && acc.data.password === body.password));
+          if (pwMatch) {
+            if (acc.data.password) {
+              await window.__lxCloudKV.set('__lx_acc__:' + body.login.toLowerCase(), acc.rowId, {
+                username: acc.data.username, email: acc.data.email, pw_hash: lHash
+              });
+            }
             await origApi.call(this, 'POST', '/auth/register', {
-              username: acc.data.username, email: acc.data.email, password: acc.data.password
+              username: acc.data.username, email: acc.data.email, password: body.password
             });
             return await origApi.call(this, method, url, body);
           }
@@ -6436,14 +6468,15 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           }
         } catch (e) {}
       }
+      var pmObj = (window.__lxProjMetaMap && window.__lxProjMetaMap['sb-' + p.id]) || {};
       return {
         id: 'sb-' + p.id,
         owner_id: 'supabase',
-        owner_username: realAu || 'lumen',
+        owner_username: realAu || pmObj.author || 'lumen',
         title: p.title || 'Без названия',
         description: p.description || '',
-        category: 'Other',
-        tags: [],
+        category: pmObj.cat || (window.__lxInferSbCat ? window.__lxInferSbCat(p.title, p.file_url) : 'Other'),
+        tags: Array.isArray(pmObj.tags) ? pmObj.tags : [],
         status: 'published',
         project_date: String(p.created_at || '').slice(0, 10),
         published_at: p.created_at,
@@ -6477,7 +6510,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
           if (window.LX && LX.user && LX.user.username && window.__lxCloudKV) {
             window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
             window.__lxProjAuthorMap['sb-' + ins.data.id] = LX.user.username;
-            window.__lxCloudKV.set('__lx_pmeta__:sb-' + ins.data.id, null, { author: LX.user.username });
+            window.__lxCloudKV.set('__lx_pmeta__:sb-' + ins.data.id, null, { author: LX.user.username, cat: res.category || 'Other', tags: Array.isArray(res.tags) ? res.tags : [] });
           }
         } else if (ins.error) {
           if (window.toast) toast('Supabase DB: ' + ins.error.message);
@@ -6518,6 +6551,17 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     try {
       window.__lxProfCache = window.__lxProfCache || {};
       window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
+      window.__lxProjMetaMap = window.__lxProjMetaMap || {};
+      function inferSbCat(title, fUrl) {
+        var s = (String(title || '') + ' ' + String(fUrl || '')).toLowerCase();
+        if (/\.html?(\?|$)|game|игр|rust|survival|shift|craft|arena|quest/.test(s)) return 'Games';
+        if (/\.(mp4|webm|mov)(\?|$)|video|видео/.test(s)) return 'Video';
+        if (/\.(png|jpe?g|webp|gif|svg)(\?|$)|design|арт|дизайн/.test(s)) return 'Design';
+        if (/\.(mp3|wav|ogg|m4a)(\?|$)|audio|музык/.test(s)) return 'Audio';
+        if (/\.(py|js|ts|zip|exe|apk)(\?|$)|app|bot|бот|сайт/.test(s)) return 'Apps';
+        return 'Other';
+      }
+      window.__lxInferSbCat = inferSbCat;
       var metaQ = sb.from(TABLE).select('title,description').or('title.like.__lx_prof__:%,title.like.__lx_pmeta__:%').limit(200);
       var qRes = await Promise.all([
         sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(80),
@@ -6532,26 +6576,33 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
             var d = JSON.parse(mr.description || 'null');
             if (!d) return;
             if (t.startsWith('__lx_prof__:')) window.__lxProfCache[t.slice(12).toLowerCase()] = d;
-            else if (t.startsWith('__lx_pmeta__:') && d.author) window.__lxProjAuthorMap[t.slice(13)] = d.author;
+            else if (t.startsWith('__lx_pmeta__:')) {
+              var pk = t.slice(13);
+              window.__lxProjMetaMap[pk] = d;
+              if (d.author) window.__lxProjAuthorMap[pk] = d.author;
+            }
           } catch (e) {}
         });
       }
       if (!q.error && Array.isArray(q.data)) {
         var remote = q.data.filter(function (row) { return !String(row.title || '').startsWith('__lx_'); }).map(function (row) {
           sbProjects.set(String(row.id), row);
+          var pm = window.__lxProjMetaMap['sb-' + row.id] || {};
+          var fUrl = String(row.file_url || '');
+          var isHtmlFile = /\.html?(\?|$)/i.test(fUrl);
           return {
             id: 'sb-' + row.id,
             title: row.title || 'Без названия',
-            cat: 'Other',
-            cover: isImgUrl(row.file_url) ? "url('" + row.file_url + "')" : niceGrad(row.title),
+            cat: pm.cat || inferSbCat(row.title, fUrl),
+            cover: isImgUrl(fUrl) ? "url('" + fUrl + "')" : niceGrad(row.title),
             desc: row.description || '',
-            tags: [],
+            tags: Array.isArray(pm.tags) && pm.tags.length ? pm.tags : (isHtmlFile ? ['html', 'web'] : []),
             date: String(row.created_at || '').slice(0, 10),
             pub: true,
             fav: false,
-            media: [],
+            media: isHtmlFile ? [{ t: 'h', src: fUrl, u: '<!doctype html><html><body style="margin:0;background:#0a0c14;color:#fff;display:grid;place-items:center;height:100vh;font-family:sans-serif">Загрузка проекта…</body></html>', i: { k: 'w' } }] : [],
             srv: true,
-            author: window.__lxProjAuthorMap['sb-' + row.id] || 'lumen'
+            author: window.__lxProjAuthorMap['sb-' + row.id] || pm.author || 'lumen'
           };
         });
         var seen = new Set(S.projects.map(function (x) { return x.title + '|' + x.date; }));
@@ -6569,49 +6620,56 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   };
 
   // Online Social Sync (Ratings, Reactions, Comments stored in Supabase)
+  var __lxKVLocks = {};
+  var __lxRowIds = {};
+  function withKVLock(key, fn) {
+    var prev = __lxKVLocks[key] || Promise.resolve();
+    var next = prev.then(fn, fn);
+    __lxKVLocks[key] = next;
+    return next;
+  }
+
   window.__lxCloudKV = {
     async get(key) {
       try {
         var r = await sb.from(TABLE).select('id,description').eq('title', key).limit(1);
-        if (!r.error && r.data && r.data.length) return { rowId: r.data[0].id, data: JSON.parse(r.data[0].description || 'null') };
+        if (!r.error && r.data && r.data.length) {
+          __lxRowIds[key] = r.data[0].id;
+          return { rowId: r.data[0].id, data: JSON.parse(r.data[0].description || 'null') };
+        }
       } catch (e) {}
       return { rowId: null, data: null };
     },
-    async set(key, rowId, data) {
-      var payload = JSON.stringify(data);
-      try {
-        if (rowId) { await sb.from(TABLE).update({ description: payload }).eq('id', rowId); return rowId; }
-        var ins = await sb.from(TABLE).insert({ title: key, description: payload, file_url: '' }).select('id').single();
-        return (!ins.error && ins.data) ? ins.data.id : null;
-      } catch (e) { return rowId; }
+    set(key, rowId, data) {
+      return withKVLock(key, async function () {
+        var payload = JSON.stringify(data);
+        var rid = rowId || __lxRowIds[key] || null;
+        try {
+          if (!rid) {
+            var chk = await sb.from(TABLE).select('id').eq('title', key).limit(1);
+            if (!chk.error && chk.data && chk.data.length) rid = chk.data[0].id;
+          }
+          if (rid) {
+            __lxRowIds[key] = rid;
+            await sb.from(TABLE).update({ description: payload }).eq('id', rid);
+            return rid;
+          }
+          var ins = await sb.from(TABLE).insert({ title: key, description: payload, file_url: '' }).select('id').single();
+          if (!ins.error && ins.data) { __lxRowIds[key] = ins.data.id; return ins.data.id; }
+          return null;
+        } catch (e) { return rid; }
+      });
     }
   };
 
   window.__lxSocial = {
     async load(pid) {
       var key = '__lx_social__:' + pid;
-      try {
-        var res = await sb.from(TABLE).select('id,description').eq('title', key).limit(1);
-        if (!res.error && res.data && res.data.length) {
-          var row = res.data[0];
-          var data = JSON.parse(row.description || '{}');
-          return { rowId: row.id, data: data };
-        }
-      } catch (e) {}
-      return { rowId: null, data: { rates: {}, reacts: {}, comments: [] } };
+      var res = await window.__lxCloudKV.get(key);
+      return { rowId: res.rowId, data: res.data || { rates: {}, reacts: {}, comments: [] } };
     },
-    async save(pid, rowId, data) {
-      var key = '__lx_social__:' + pid;
-      var payload = JSON.stringify(data);
-      try {
-        if (rowId) {
-          await sb.from(TABLE).update({ description: payload }).eq('id', rowId);
-          return rowId;
-        } else {
-          var ins = await sb.from(TABLE).insert({ title: key, description: payload, file_url: '' }).select('id').single();
-          return (!ins.error && ins.data) ? ins.data.id : null;
-        }
-      } catch (e) { return rowId; }
+    save(pid, rowId, data) {
+      return window.__lxCloudKV.set('__lx_social__:' + pid, rowId, data);
     }
   };
 
