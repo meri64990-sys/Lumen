@@ -3693,7 +3693,25 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
     if (raw) store = Object.assign(store, raw);
   } catch (e) {}
-  function persist() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {} }
+  var __colRowId = null;
+  function persist() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+    if (window.__lxCloudKV) {
+      var uKey = '__lx_cols__:' + ((window.LX && LX.user && LX.user.username) ? LX.user.username : 'global');
+      window.__lxCloudKV.set(uKey, __colRowId, store.collections).then(function (id) { if (id) __colRowId = id; });
+    }
+  }
+  setTimeout(function () {
+    if (!window.__lxCloudKV) return;
+    var uKey = '__lx_cols__:' + ((window.LX && LX.user && LX.user.username) ? LX.user.username : 'global');
+    window.__lxCloudKV.get(uKey).then(function (r) {
+      if (r && r.data && Array.isArray(r.data) && r.data.length) {
+        __colRowId = r.rowId;
+        store.collections = r.data;
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+      }
+    });
+  }, 1500);
   function esc(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
   window.addEventListener('scroll', function () {
@@ -4183,6 +4201,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     }
 
     return {
+      _isFallback: true,
       text: 'Я пока работаю в лёгком локальном режиме (без API-ключа), поэтому свободный болтологический вопрос «' + query + '» могу не понять дословно. Но я шарю в поиске по Lumen, коде, идеях и математике — а для полноценного диалога нажми 🔑 сверху или запусти `pull smollm` в Терминале.',
       chips: [{ label: '💡 Идея проекта', aiq: 'Придумай идею проекта' }, { label: '😂 Шутка', aiq: 'Расскажи шутку' }, { label: '❯_ Терминал', act: 'term' }]
     };
@@ -4248,8 +4267,23 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
         } catch (e) {}
       }
       if (!res) {
-        await new Promise(function (r) { setTimeout(r, 220); });
+        await new Promise(function (r) { setTimeout(r, 180); });
         res = aiReply(text);
+        if (res && res._isFallback) {
+          try {
+            var wikiQ = text.replace(/^(что такое|кто такой|кто такая|расскажи про|объясни|зачем|почему)\s+/i, '').replace(/[?!.]+$/g, '').trim();
+            if (wikiQ.length >= 2) {
+              var ws = await fetch('https://ru.wikipedia.org/w/api.php?action=opensearch&origin=*&limit=1&format=json&search=' + encodeURIComponent(wikiQ)).then(function (r) { return r.json(); });
+              var title = ws && ws[1] && ws[1][0];
+              if (title) {
+                var sum = await fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title)).then(function (r) { return r.json(); });
+                if (sum && sum.extract) {
+                  res = { text: '📚 **' + sum.title + '**\n\n' + sum.extract.slice(0, 420) + (sum.extract.length > 420 ? '…' : ''), chips: res.chips || [] };
+                }
+              }
+            }
+          } catch (e) {}
+        }
       }
       typing.remove();
 
@@ -4366,7 +4400,25 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     var savedVfs = JSON.parse(localStorage.getItem(VFS_KEY) || 'null');
     if (savedVfs && savedVfs.files) vfs = savedVfs;
   } catch (e) {}
-  function saveVfs() { try { localStorage.setItem(VFS_KEY, JSON.stringify(vfs)); } catch (e) {} }
+  var __vfsRowId = null;
+  function saveVfs() {
+    try { localStorage.setItem(VFS_KEY, JSON.stringify(vfs)); } catch (e) {}
+    if (window.__lxCloudKV) {
+      var vKey = '__lx_vfs__:' + ((window.LX && LX.user && LX.user.username) ? LX.user.username : 'global');
+      window.__lxCloudKV.set(vKey, __vfsRowId, vfs).then(function (id) { if (id) __vfsRowId = id; });
+    }
+  }
+  setTimeout(function () {
+    if (!window.__lxCloudKV) return;
+    var vKey = '__lx_vfs__:' + ((window.LX && LX.user && LX.user.username) ? LX.user.username : 'global');
+    window.__lxCloudKV.get(vKey).then(function (r) {
+      if (r && r.data && r.data.files) {
+        __vfsRowId = r.rowId;
+        vfs = r.data;
+        try { localStorage.setItem(VFS_KEY, JSON.stringify(vfs)); } catch (e) {}
+      }
+    });
+  }, 1800);
 
   var pyodideInstance = null;
   var termEnv = { USER: 'lumen', HOME: '/home/lumen', SHELL: '/bin/lsh', TERM: 'xterm-256color' };
@@ -4966,52 +5018,119 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   function mountProjectExtras(root, p) {
     var pid = p.id;
     var rBar = root.querySelector('#lx-react-bar');
-    if (rBar) {
-      var emojis = ['🔥', '🚀', '👏', '🤯', '💎'];
-      function drawReacts() {
-        var rMap = store.reactions[pid] || {};
-        rBar.innerHTML = emojis.map(function (em) {
-          var item = rMap[em] || { c: 0, on: false };
-          return '<button type="button" class="lx-react-btn ' + (item.on ? 'on' : '') + '" data-em="' + em + '">' + em + ' <span>' + item.c + '</span></button>';
-        }).join('');
-        rBar.querySelectorAll('[data-em]').forEach(function (b) {
-          b.onclick = function () {
-            var em = b.dataset.em;
-            store.reactions[pid] = store.reactions[pid] || {};
-            var cur = store.reactions[pid][em] || { c: 0, on: false };
-            cur.on = !cur.on;
-            cur.c = Math.max(0, cur.c + (cur.on ? 1 : -1));
-            store.reactions[pid][em] = cur;
-            persist(); drawReacts();
-          };
-        });
-      }
-      drawReacts();
+    var cBox = root.querySelector('#lx-comments-box');
+    var starBox = root.querySelector('[data-sb-stars]');
+    var onlineRowId = null;
+    var onlineData = { rates: {}, reacts: {}, comments: [] };
+    var myDeviceId = localStorage.getItem('lumen_dev_id');
+    if (!myDeviceId) {
+      myDeviceId = 'u_' + Math.random().toString(36).slice(2, 10);
+      try { localStorage.setItem('lumen_dev_id', myDeviceId); } catch (e) {}
     }
 
-    var cBox = root.querySelector('#lx-comments-box');
-    if (cBox) {
-      function drawComments() {
-        var list = store.comments[pid] || [];
-        cBox.innerHTML = '<h3 style="font-size:20px;margin:0 0 12px">💬 Комментарии (' + list.length + ')</h3>' +
-          '<form id="lx-cmt-form" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">' +
-            '<input class="in-t" id="lx-cmt-in" placeholder="Написать комментарий…" style="flex:1;min-width:180px" required>' +
-            '<button class="btn sm" type="submit">Отправить</button>' +
-          '</form>' +
-          (list.length ? list.map(function (c) {
-            return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
-          }).join('') : '<div class="lx-hint">Пока нет комментариев — будьте первым.</div>');
-        cBox.querySelector('#lx-cmt-form').onsubmit = function (e) {
-          e.preventDefault();
-          var val = cBox.querySelector('#lx-cmt-in').value.trim();
-          if (!val) return;
-          var author = (window.LX && LX.user && LX.user.username) ? LX.user.username : 'гость';
-          store.comments[pid] = store.comments[pid] || [];
-          store.comments[pid].unshift({ author: author, text: val, date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) });
-          persist(); drawComments();
-        };
+    function drawStars() {
+      if (!starBox) return;
+      var vals = Object.values(onlineData.rates || {}).filter(function (v) { return v >= 1 && v <= 5; });
+      var avg = vals.length ? (vals.reduce(function (a, b) { return a + b; }, 0) / vals.length).toFixed(1) : '';
+      var myRate = (onlineData.rates && onlineData.rates[myDeviceId]) || (window.S && S.rate && S.rate[pid]) || 0;
+      starBox.querySelectorAll('[data-r]').forEach(function (x) {
+        x.classList.toggle('on', +x.dataset.r <= myRate);
+      });
+      var avgEl = starBox.querySelector('.lx-avg-lbl');
+      if (!avgEl) {
+        avgEl = document.createElement('span');
+        avgEl.className = 'lx-avg-lbl';
+        avgEl.style.cssText = 'font-size:13px;color:var(--tx2);margin-left:8px;align-self:center';
+        starBox.appendChild(avgEl);
       }
-      drawComments();
+      avgEl.textContent = vals.length ? ('★ ' + avg + ' (' + vals.length + ')') : 'Нет оценок';
+    }
+
+    function drawReacts() {
+      if (!rBar) return;
+      var emojis = ['🔥', '🚀', '👏', '🤯', '💎'];
+      var rMap = onlineData.reacts || {};
+      var myPick = rMap['__pick_' + myDeviceId] || '';
+      rBar.innerHTML = emojis.map(function (em) {
+        var count = Number(rMap[em] || 0);
+        var on = (myPick === em);
+        return '<button type="button" class="lx-react-btn ' + (on ? 'on' : '') + '" data-em="' + em + '">' + em + ' <span>' + count + '</span></button>';
+      }).join('');
+      rBar.querySelectorAll('[data-em]').forEach(function (b) {
+        b.onclick = async function () {
+          var em = b.dataset.em;
+          var rMap2 = onlineData.reacts || {};
+          var prev = rMap2['__pick_' + myDeviceId] || '';
+          if (prev && rMap2[prev]) rMap2[prev] = Math.max(0, Number(rMap2[prev]) - 1);
+          if (prev === em) {
+            delete rMap2['__pick_' + myDeviceId];
+          } else {
+            rMap2[em] = Number(rMap2[em] || 0) + 1;
+            rMap2['__pick_' + myDeviceId] = em;
+          }
+          onlineData.reacts = rMap2;
+          drawReacts();
+          if (window.__lxSocial) onlineRowId = await window.__lxSocial.save(pid, onlineRowId, onlineData);
+        };
+      });
+    }
+
+    function drawComments() {
+      if (!cBox) return;
+      var list = onlineData.comments || [];
+      cBox.innerHTML = '<h3 style="font-size:20px;margin:0 0 12px">💬 Комментарии (' + list.length + ')</h3>' +
+        '<form id="lx-cmt-form" style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">' +
+          '<input class="in-t" id="lx-cmt-in" placeholder="Написать комментарий…" style="flex:1;min-width:180px" required>' +
+          '<button class="btn sm" type="submit">Отправить</button>' +
+        '</form>' +
+        (list.length ? list.map(function (c) {
+          return '<div class="lx-cmt"><div class="lx-cmt-hd"><b>@' + esc(c.author) + '</b><span>' + esc(c.date) + '</span></div><div>' + esc(c.text) + '</div></div>';
+        }).join('') : '<div class="lx-hint">Пока нет комментариев — будьте первым.</div>');
+      cBox.querySelector('#lx-cmt-form').onsubmit = async function (e) {
+        e.preventDefault();
+        var val = cBox.querySelector('#lx-cmt-in').value.trim();
+        if (!val) return;
+        var author = (window.LX && LX.user && LX.user.username) ? LX.user.username : 'гость';
+        onlineData.comments = onlineData.comments || [];
+        onlineData.comments.unshift({ author: author, text: val, date: new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) });
+        drawComments();
+        if (window.__lxSocial) {
+          onlineRowId = await window.__lxSocial.save(pid, onlineRowId, onlineData);
+          if (window.toast) toast('Комментарий опубликован в сеть');
+        }
+      };
+    }
+
+    if (starBox) {
+      starBox.querySelectorAll('[data-r]').forEach(function (b) {
+        b.onclick = async function () {
+          var v = +b.dataset.r;
+          onlineData.rates = onlineData.rates || {};
+          onlineData.rates[myDeviceId] = v;
+          if (window.S) { S.rate = S.rate || {}; S.rate[pid] = v; try { localStorage.setItem('lumen2', JSON.stringify(S)); } catch (_) {} }
+          drawStars();
+          if (window.__lxSocial) onlineRowId = await window.__lxSocial.save(pid, onlineRowId, onlineData);
+          if (window.toast) toast('Оценка ' + v + '★ сохранена онлайн');
+        };
+      });
+    }
+
+    drawStars();
+    drawReacts();
+    drawComments();
+
+    if (window.__lxSocial) {
+      window.__lxSocial.load(pid).then(function (res) {
+        onlineRowId = res.rowId;
+        if (res.data) {
+          onlineData.rates = res.data.rates || {};
+          onlineData.reacts = res.data.reacts || {};
+          onlineData.comments = res.data.comments || [];
+          drawStars();
+          drawReacts();
+          drawComments();
+        }
+      });
     }
 
     var colBtn = root.querySelector('#lx-add-col');
@@ -5020,23 +5139,21 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     if (qrBtn) qrBtn.onclick = function () { openQR(location.href, p.title); };
   }
 
-
-  // PC keyboard shortcuts: Esc closes active modal, Ctrl+` toggles Lumen Terminal
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      var modals = document.querySelectorAll('.lx-modal-bg');
-      var top = modals[modals.length - 1];
-      if (top) {
-        if (top._closeFlow) top._closeFlow();
-        else { var x = top.querySelector('[data-close], #lxsetx'); if (x) x.click(); else top.remove(); }
-      }
-    } else if ((e.ctrlKey || e.metaKey) && (e.key === '`' || e.key === 'ё' || e.code === 'Backquote')) {
-      e.preventDefault();
-      var existing = document.getElementById('lx-term-ov');
-      if (existing && existing._closeFlow) existing._closeFlow();
-      else openTerminal();
-    }
-  });
+  // Auto-mount reactions & comments even on legacy project pages (#p-...)
+  new MutationObserver(function () {
+    var h = location.hash || '';
+    if (!h.startsWith('#p-')) return;
+    var pid = h.slice(2);
+    var app = document.getElementById('app');
+    if (!app || app.querySelector('#lx-react-bar')) return;
+    var host = app.querySelector('.glass, .pview, > div');
+    if (!host) return;
+    var wrap = document.createElement('div');
+    wrap.style.marginTop = '22px';
+    wrap.innerHTML = '<div id="lx-react-bar" class="lx-reacts"></div><div id="lx-comments-box" style="margin-top:22px;padding-top:16px;border-top:1px solid var(--line)"></div>';
+    host.appendChild(wrap);
+    mountProjectExtras(app, { id: pid, title: document.title });
+  }).observe(document.getElementById('app') || document.body, { childList: true });
 
   window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI };
 
@@ -5134,6 +5251,20 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 
   var origApi = LX.api;
   LX.api = async function (method, url, body) {
+    if (method === 'DELETE' && /^\/projects\/sb-/.test(url)) {
+      var delId = url.replace('/projects/sb-', '').split('?')[0];
+      await sb.from(TABLE).delete().eq('id', delId);
+      sbProjects.delete(delId);
+      return { ok: true };
+    }
+    if (method === 'PATCH' && /^\/projects\/sb-/.test(url)) {
+      var upId = url.replace('/projects/sb-', '').split('?')[0];
+      var upd = {};
+      if (body && body.title !== undefined) upd.title = body.title;
+      if (body && body.description !== undefined) upd.description = body.description;
+      await sb.from(TABLE).update(upd).eq('id', upId);
+      return Object.assign({ id: 'sb-' + upId }, upd);
+    }
     if (method === 'GET' && /^\/projects\/sb-/.test(url)) {
       var sid = url.replace('/projects/sb-', '').split('?')[0];
       var p = sbProjects.get(sid);
@@ -5214,7 +5345,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     try {
       var q = await sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(60);
       if (!q.error && Array.isArray(q.data)) {
-        var remote = q.data.map(function (row) {
+        var remote = q.data.filter(function (row) { return !String(row.title || '').startsWith('__lx_'); }).map(function (row) {
           sbProjects.set(String(row.id), row);
           return {
             id: 'sb-' + row.id,
@@ -5238,6 +5369,53 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       }
     } catch (e) {
       console.warn('[Supabase feed]', e);
+    }
+  };
+
+  // Online Social Sync (Ratings, Reactions, Comments stored in Supabase)
+  window.__lxCloudKV = {
+    async get(key) {
+      try {
+        var r = await sb.from(TABLE).select('id,description').eq('title', key).limit(1);
+        if (!r.error && r.data && r.data.length) return { rowId: r.data[0].id, data: JSON.parse(r.data[0].description || 'null') };
+      } catch (e) {}
+      return { rowId: null, data: null };
+    },
+    async set(key, rowId, data) {
+      var payload = JSON.stringify(data);
+      try {
+        if (rowId) { await sb.from(TABLE).update({ description: payload }).eq('id', rowId); return rowId; }
+        var ins = await sb.from(TABLE).insert({ title: key, description: payload, file_url: '' }).select('id').single();
+        return (!ins.error && ins.data) ? ins.data.id : null;
+      } catch (e) { return rowId; }
+    }
+  };
+
+  window.__lxSocial = {
+    async load(pid) {
+      var key = '__lx_social__:' + pid;
+      try {
+        var res = await sb.from(TABLE).select('id,description').eq('title', key).limit(1);
+        if (!res.error && res.data && res.data.length) {
+          var row = res.data[0];
+          var data = JSON.parse(row.description || '{}');
+          return { rowId: row.id, data: data };
+        }
+      } catch (e) {}
+      return { rowId: null, data: { rates: {}, reacts: {}, comments: [] } };
+    },
+    async save(pid, rowId, data) {
+      var key = '__lx_social__:' + pid;
+      var payload = JSON.stringify(data);
+      try {
+        if (rowId) {
+          await sb.from(TABLE).update({ description: payload }).eq('id', rowId);
+          return rowId;
+        } else {
+          var ins = await sb.from(TABLE).insert({ title: key, description: payload, file_url: '' }).select('id').single();
+          return (!ins.error && ins.data) ? ins.data.id : null;
+        }
+      } catch (e) { return rowId; }
     }
   };
 
