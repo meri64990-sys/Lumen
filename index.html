@@ -3017,6 +3017,7 @@ brand();render();
 #lxpubov .pub-drop:hover,#lxpubov .pub-drop.over{background:rgba(124,108,255,.16);transform:scale(1.015);border-color:rgba(190,180,255,.9)}
 #lxpubov .pub-drop{position:relative;overflow:hidden}
 #lxpubov .pub-drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:2}
+#lxpubov .pub-drop > *:not(input){pointer-events:none}
 #lxpubov .pub-meta{font-size:13px;color:var(--tx2);margin-top:6px}
 #lxpubov .pub-thumb{width:100%;max-height:180px;object-fit:cover;border-radius:18px;margin-top:8px;border:1px solid var(--line)}
 #lxpubov .pub-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
@@ -3041,8 +3042,17 @@ brand();render();
   function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' МБ' : Math.max(1, Math.round(b / 1024)) + ' КБ'; }
 
   function openPublish() {
-    if (document.getElementById('lxpubov')) return;
-    if (!window.LX || !LX.user) { location.hash = '#login'; if (window.toast) toast('Войдите, чтобы публиковать'); return; }
+    var existing = document.getElementById('lxpubov');
+    if (existing) {
+      if (existing.__lmClosing) { try { existing.remove(); } catch (e) {} }
+      else return;
+    }
+    if (!window.LX || !LX.user) {
+      location.hash = '#login';
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+      if (window.toast) toast('Войдите в аккаунт, чтобы публиковать файлы');
+      return;
+    }
     var cats = (LX.categories || ['Other']).map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
     var ov = document.createElement('div');
     ov.id = 'lxpubov'; ov.className = 'lx-ov';
@@ -3169,8 +3179,16 @@ brand();render();
     if (ghost) ghost.insertAdjacentElement('afterend', row); else anchor.insertAdjacentElement('afterend', row);
   }
   var t = null;
-  new MutationObserver(function () { clearTimeout(t); t = setTimeout(ensureHome, 80); }).observe(document.body, { childList: true, subtree: true });
-  addEventListener('hashchange', function () { setTimeout(ensureHome, 200); });
+  function schedHome() {
+    if (t) return;
+    t = setTimeout(function () { t = null; ensureHome(); }, 80);
+  }
+  new MutationObserver(schedHome).observe(document.body, { childList: true, subtree: true });
+  addEventListener('hashchange', function () {
+    setTimeout(ensureHome, 50);
+    setTimeout(ensureHome, 250);
+    setTimeout(ensureHome, 700);
+  });
   setTimeout(ensureHome, 1500);
 })();
 </script>
@@ -8106,7 +8124,10 @@ html, body { max-width: 100%; overflow-x: clip; }
     anim = card.animate(frames, { duration: dur * 1000, easing: 'linear', fill: 'both' });
     card.__lmAnim = anim;
     if (anim) {
-      anim.onfinish = function () {
+      var opened = false;
+      var doneOpen = function () {
+        if (opened) return;
+        opened = true;
         if (ov.__lmToken !== token) return;
         card.style.transformOrigin = '';
         card.style.willChange = '';
@@ -8116,13 +8137,17 @@ html, body { max-width: 100%; overflow-x: clip; }
         contentStagger(card);
         // мягкое «дыхание» стекла
         if (canAnimate() && !isLite()) {
-          var b = card.animate([
+          card.animate([
             { boxShadow: '0 50px 120px -30px rgba(0,0,0,.9)' },
             { boxShadow: '0 44px 96px -26px rgba(0,0,0,.78)' },
             { boxShadow: '0 50px 120px -30px rgba(0,0,0,.9)' }
           ], { duration: 900, easing: 'ease-out' });
         }
       };
+      anim.onfinish = doneOpen;
+      setTimeout(doneOpen, dur * 1000 + 220);
+    } else {
+      card.classList.remove('lm-morphing');
     }
     // подложка проявляется параллельно
     if (ov !== card) fadeLayer(ov, 1, Math.min(520, dur * 800));
@@ -8665,7 +8690,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   // ============================================================
   var PRESS_SEL = 'button, [role="button"], .btn, .chip, .dk, .rli, .kc, .bt, .acard, .ft, .fav, .sw, .card, .nxt, .step, .ft, ' +
     '.set-th, .pit, .kbd-row, .lx-tool-fab, .lx-tool-pill, .lx-react-btn, .lx-au-pill, .lx-flt-toggle, ' +
-    '.lx-big, .lx-dock-item, .thumbs div, .lx-term-q, .lx-pro-au-bar, a.logo, label.pub-drop, .lx-drop, ' +
+    '.lx-big, .lx-dock-item, .thumbs div, .lx-term-q, .lx-pro-au-bar, a.logo, ' +
     'summary, .link, #lxacc, #lxbell, #lxkbd, #kb, #burger, #lxsetbtn, #top, #skip, .play, .bar2 .chip, .lx-msg button, ' +
     '.links a, .lx-tabs a, .lx-crumbs button, .stars button, .col h3, .lx-ovbar .chip';
 
@@ -8730,7 +8755,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   doc.addEventListener('pointerdown', function (e) {
     if (!canAnimate()) return;
     var el = e.target.closest && e.target.closest(PRESS_SEL + ',.tag,.thumbs div,.lx-term-q,kbd,summary,.row .t,.lx-av');
-    if (!el) return;
+    if (!el || el.matches('#pickf,#pickd,#pubdrop,#drop,label[for]')) return;
     var r = el.getBoundingClientRect();
     // «магнит к точке нажатия»: элемент чуть смещается к пальцу/курсору
     if (!isLite() && (r.width > 90 || r.height > 90) && el.getAnimations().length < 3) {
