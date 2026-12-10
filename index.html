@@ -951,10 +951,10 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
       if (query && query.get('folder')) state.folder = query.get('folder');
       root.innerHTML = `<h1 style="font-size:clamp(40px,7vw,96px);margin-bottom:20px">${words('Файлы')}</h1>
         <div class="glass" style="margin-bottom:22px">
-          <label class="lx-drop" id="drop">Перетащите файлы или папку сюда, или
+          <div class="lx-drop" id="drop" role="button" tabindex="0">Перетащите файлы или папку сюда, или
             <span style="display:inline-flex;gap:8px;margin-left:6px"><button class="btn sm" type="button" id="pickf">Выбрать файлы</button><button class="btn ghost sm" type="button" id="pickd">Выбрать папку</button></span>
-            <input type="file" id="inf" multiple hidden><input type="file" id="ind" webkitdirectory directory multiple hidden>
-            <div class="lx-hint" style="margin-top:8px">Максимум ${LX.maxFileMb} МБ на файл · проверяется содержимое, а не только расширение</div></label>
+            <input type="file" id="inf" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"><input type="file" id="ind" webkitdirectory directory multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden">
+            <div class="lx-hint" style="margin-top:8px">Максимум ${LX.maxFileMb} МБ на файл · проверяется содержимое, а не только расширение</div></div>
           <div id="ul" style="margin-top:14px"></div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -975,8 +975,9 @@ nav .logo{order:0}nav .links{order:1}#burger{order:3}@media(max-width:1020px){#k
       $r('#fs').onchange = (e) => { state.sort = e.target.value; load(root); };
       $r('#fo').onchange = (e) => { state.order = e.target.value; load(root); };
       $r('#fk').onchange = (e) => { state.kind = e.target.value; state.offset = 0; load(root); };
-      $r('#pickf').onclick = (e) => { e.preventDefault(); $r('#inf').click(); };
-      $r('#pickd').onclick = (e) => { e.preventDefault(); $r('#ind').click(); };
+      $r('#pickf').onclick = (e) => { e.preventDefault(); e.stopPropagation(); $r('#inf').click(); };
+      $r('#pickd').onclick = (e) => { e.preventDefault(); e.stopPropagation(); $r('#ind').click(); };
+      $r('#drop').onclick = (e) => { if (!e.target.closest('#pickf,#pickd,button,input')) $r('#inf').click(); };
       $r('#nf').onclick = async () => {
         const name = prompt('Название папки'); if (!name) return;
         try { await LX.api('POST', '/folders', { name, parent_id: state.folder }); load(root); } catch (e) { toast(LX.err(e)); }
@@ -1650,7 +1651,7 @@ if(matchMedia("(hover:hover)").matches){let sx=0,sy=0;const sf=rafT(()=>{const s
 (function(){const cv=$("#pt");if(matchMedia("(prefers-reduced-motion:reduce)").matches||innerWidth<700||LITE){cv.remove();return}const g=cv.getContext("2d");let w,h;const P=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.4+.4,s:Math.random()*.00006+.00002}));const rs=()=>{w=cv.width=innerWidth;h=cv.height=innerHeight;g.fillStyle="#b9a8ff"};rs();addEventListener("resize",rafT(rs));(function f(){if(!document.hidden){g.clearRect(0,0,w,h);P.forEach(p=>{p.y-=p.s*16;if(p.y<0)p.y=1;g.globalAlpha=.25+p.r*.15;g.beginPath();g.arc(p.x*w,p.y*h,p.r,0,6.3);g.fill()})}requestAnimationFrame(f)})()})();
 $("#top").onclick=()=>scrollTo({top:0,behavior:"smooth"});
 
-addEventListener("click",e=>{const b=e.target.closest(".btn");if(!b)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,d=document.createElement("i");d.className="rp";d.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.append(d);setTimeout(()=>d.remove(),700)});
+addEventListener("click",e=>{if(window.__lm2RippleActive)return;const b=e.target.closest(".btn");if(!b)return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,d=document.createElement("i");d.className="rp";d.style.cssText=`width:${s}px;height:${s}px;left:${e.clientX-r.left-s/2}px;top:${e.clientY-r.top-s/2}px`;b.append(d);setTimeout(()=>d.remove(),700)});
 addEventListener("keydown",e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const lb=$("#lb");if(lb&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){lb.go(e.key==="ArrowRight"?1:-1);return}if(e.key==="Escape"){if(lb)lb.remove();else if(location.hash.startsWith("#p-"))location.hash="projects";return}const h=location.hash;if(h.startsWith("#p-")&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){const P=pubs(),i=P.findIndex(p=>"p-"+p.id===h.slice(1));if(i>=0)location.hash="p-"+P[(i+(e.key==="ArrowRight"?1:P.length-1))%P.length].id}});
 function openLb(L,k){const l=document.createElement("div");l.id="lb";l.innerHTML='<img alt=""><button class="chip" style="left:14px" data-d="-1" aria-label="Назад">←</button><button class="chip" style="right:14px" data-d="1" aria-label="Вперёд">→</button><span></span>';const im=$("img",l),sp=$("span",l);const show=()=>{im.style.opacity=0;setTimeout(()=>{im.src=L[k];im.style.opacity=1;sp.textContent=(k+1)+" / "+L.length},140)};l.go=d=>{k=(k+d+L.length)%L.length;show()};$$("[data-d]",l).forEach(b=>{if(L.length<2)b.style.display="none";b.onclick=e=>{e.stopPropagation();l.go(+b.dataset.d)}});let x0=0;l.ontouchstart=e=>{x0=e.touches[0].clientX};l.ontouchend=e=>{const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)l.go(d<0?1:-1)};l.onclick=e=>{if(e.target===l)l.remove()};im.onclick=()=>l.remove();document.body.append(l);im.src=L[k];sp.textContent=(k+1)+" / "+L.length}
 $$(".links a").forEach(a=>{const o=a.textContent;a.onmouseenter=()=>{if(matchMedia("(prefers-reduced-motion:reduce)").matches||!matchMedia("(hover:hover)").matches)return;let n=0;clearInterval(a._t);a._t=setInterval(()=>{a.textContent=[...o].map((c,i)=>i<n?c:"abcdefghkmnoprstuvxyz"[Math.random()*21|0]).join("");if(++n>o.length){clearInterval(a._t);a.textContent=o}},45)}});
@@ -3013,7 +3014,8 @@ brand();render();
 #lxpubov label{display:block;margin-bottom:12px;color:var(--tx2);font-size:14px}
 #lxpubov .pub-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:130px;border:1.5px dashed rgba(160,140,255,.55);border-radius:22px;padding:18px;text-align:center;cursor:pointer;background:rgba(124,108,255,.06);transition:background .35s var(--ease),transform .35s var(--ease),border-color .35s var(--ease)}
 #lxpubov .pub-drop:hover,#lxpubov .pub-drop.over{background:rgba(124,108,255,.16);transform:scale(1.015);border-color:rgba(190,180,255,.9)}
-#lxpubov .pub-drop input{display:none}
+#lxpubov .pub-drop{position:relative}
+#lxpubov .pub-drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 #lxpubov .pub-meta{font-size:13px;color:var(--tx2);margin-top:6px}
 #lxpubov .pub-thumb{width:100%;max-height:180px;object-fit:cover;border-radius:18px;margin-top:8px;border:1px solid var(--line)}
 #lxpubov .pub-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:12px}
@@ -3080,6 +3082,7 @@ brand();render();
       ov.querySelector('#pubkind').value = kindOf(file.name);
       if (!form.title.value) form.title.value = file.name.replace(/\.[^.]+$/, '').slice(0, 160);
     }
+    drop.onclick = function (e) { if (e.target !== fin) { e.preventDefault(); fin.click(); } };
     fin.onchange = function () { setFile(fin.files[0]); };
     drop.ondragover = function (e) { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = function () { drop.classList.remove('over'); };
@@ -3624,6 +3627,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
   }).observe(document.body, { childList: true });
 
   window.addEventListener('hashchange', function () {
+    if (window.LM && window.LM.__engine) return;
     if (document.documentElement.classList.contains('no-anim')) return;
     var r = window.__lxOriginRect;
     var app = document.getElementById('app');
@@ -4607,31 +4611,59 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     qwen: { id: 'onnx-community/Qwen2.5-0.5B-Instruct', label: 'Qwen2.5 0.5B (~350 MB, умная + русский язык)' }
   };
 
-  async function loadLocalNeuralAI(key, logFn) {
+  async function loadLocalNeuralAI(key, logFn, logHtmlFn) {
     var m = LOCAL_MODELS[key] || LOCAL_MODELS.smollm;
+    if (window.__lxNeuralPipe && neuralModelName === m.id) {
+      logFn('✓ Модель ' + m.id + ' уже загружена и активна!', 'ok');
+      return;
+    }
     logFn('Инициализация WebAssembly / WebGPU движка (@huggingface/transformers)…', 'info');
     logFn('Модель: ' + m.id, 'dim');
     try {
       var mod = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm');
-      if (mod.env) mod.env.allowLocalModels = false;
-      var lastPct = -1;
-      neuralPipe = await mod.pipeline('text-generation', m.id, {
-        dtype: 'q4',
-        progress_callback: function (p) {
-          if (p && p.status === 'progress' && p.total) {
-            var pct = Math.round((p.loaded / p.total) * 100);
-            if (pct !== lastPct && (pct % 10 === 0 || pct === 100)) {
-              lastPct = pct;
-              var bars = Math.round(pct / 10);
-              var barStr = '[' + '█'.repeat(bars) + '░'.repeat(10 - bars) + '] ' + pct + '%';
-              logFn('Скачивание ' + (p.file || 'weights') + ' ' + barStr, 'dim');
+      if (mod.env) {
+        mod.env.allowLocalModels = false;
+        try {
+          if (mod.env.backends && mod.env.backends.onnx && mod.env.backends.onnx.wasm) {
+            mod.env.backends.onnx.wasm.proxy = false;
+            mod.env.backends.onnx.wasm.numThreads = 1;
+          }
+        } catch (eEnv) {}
+      }
+      var lastPctByFile = {};
+      var compileNotified = false;
+      var onProg = function (p) {
+        if (!p) return;
+        if (p.status === 'progress' && p.total) {
+          var fn = p.file || 'weights';
+          var pct = Math.round((p.loaded / p.total) * 100);
+          var prev = lastPctByFile[fn] === undefined ? -1 : lastPctByFile[fn];
+          if (pct !== prev && (pct % 10 === 0 || pct === 100)) {
+            lastPctByFile[fn] = pct;
+            var bars = Math.round(pct / 10);
+            var barStr = '[' + '█'.repeat(bars) + '░'.repeat(10 - bars) + '] ' + pct + '%';
+            logFn('Скачивание ' + fn + ' ' + barStr, 'dim');
+            if (pct === 100 && /\.onnx/i.test(fn) && !compileNotified) {
+              compileNotified = true;
+              logFn('⏳ Файлы скачаны, компиляция ONNX в WebAssembly (5–15 сек)…', 'info');
             }
           }
         }
-      });
+      };
+      try {
+        neuralPipe = await mod.pipeline('text-generation', m.id, { dtype: 'q4', progress_callback: onProg });
+      } catch (eQ4) {
+        logFn('Пробую альтернативную квантизацию модели…', 'dim');
+        neuralPipe = await mod.pipeline('text-generation', m.id, { progress_callback: onProg });
+      }
       neuralModelName = m.id;
       window.__lxNeuralPipe = neuralPipe;
-      logFn('✓ Локальная нейросеть ' + m.id + ' загружена в браузер! Напиши: ai <вопрос>', 'ok');
+      logFn('✓ Локальная нейросеть ' + m.id + ' загружена и активна!', 'ok');
+      logFn('Теперь все вопросы в Lumen AI и команде "ai <вопрос>" идут через неё.', 'info');
+      if (logHtmlFn) {
+        logHtmlFn('<button type="button" class="btn sm" onclick="var t=document.getElementById(\'lx-term-ov\');if(t&&t._closeFlow)t._closeFlow();setTimeout(function(){if(window.LXPro&&LXPro.openAI)LXPro.openAI();},260)">🤖 Открыть Lumen AI</button>');
+      }
+      if (window.toast) toast('🧠 Нейросеть загружена и готова');
     } catch (e) {
       logFn('✕ Не удалось загрузить модель в браузер: ' + (e && e.message ? e.message : e), 'err');
       logFn('Совет: на телефоне может не хватать RAM для ONNX. Используй команду "ollama" для ПК или встроенный "ai <вопрос>".', 'info');
@@ -5126,7 +5158,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
       }
       if (base === 'pull' || base === 'ai-install') {
         var key = (arg || 'smollm').toLowerCase().includes('qwen') ? 'qwen' : 'smollm';
-        await loadLocalNeuralAI(key, log); updatePrompt(); return;
+        await loadLocalNeuralAI(key, log, logHtml); updatePrompt(); return;
       }
       if (base === 'ollama') {
         log('Локальный ИИ для ПК:', 'info', buf);
@@ -6140,7 +6172,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     }
   }, true);
 
-  window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI };
+  window.LXPro = { mountProjectExtras: mountProjectExtras, openCollections: openCollections, openAnalytics: openAnalytics, openCompare: openCompare, openRandom: openRandom, openAI: openAI, openTerminal: openTerminal };
 
   function mountDock() {
     if (document.getElementById('lx-tools-dock')) return;
@@ -6526,9 +6558,9 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
     try {
       window.__lxProfCache = window.__lxProfCache || {};
       window.__lxProjAuthorMap = window.__lxProjAuthorMap || {};
-      var metaQ = sb.from(TABLE).select('title,description').or('title.like.__lx_prof__:%,title.like.__lx_pmeta__:%').limit(200);
+      var metaQ = sb.from(TABLE).select('title,description').or('title.like.__lx_prof__:%,title.like.__lx_pmeta__:%').limit(1000);
       var qRes = await Promise.all([
-        sb.from(TABLE).select('*').order('created_at', { ascending: false }).limit(80),
+        sb.from(TABLE).select('*').or('title.is.null,title.not.like.__lx_%').order('created_at', { ascending: false }).limit(500),
         metaQ
       ]);
       var q = qRes[0];
@@ -6562,9 +6594,13 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
             author: window.__lxProjAuthorMap['sb-' + row.id] || 'lumen'
           };
         });
-        var seen = new Set(S.projects.map(function (x) { return x.title + '|' + x.date; }));
+        var existingIds = new Set(S.projects.map(function (x) { return x.id; }));
+        var localKeys = new Set(S.projects.filter(function (x) { return !String(x.id || '').startsWith('sb-'); }).map(function (x) { return x.title + '|' + x.date; }));
         remote.forEach(function (r) {
-          if (!seen.has(r.title + '|' + r.date)) S.projects.push(r);
+          if (!existingIds.has(r.id) && !localKeys.has(r.title + '|' + r.date)) {
+            S.projects.push(r);
+            existingIds.add(r.id);
+          }
         });
       }
     } catch (e) {
@@ -6911,7 +6947,7 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 .chip:not(.on):hover{color:var(--tx);border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.055)}
 .chip.on{box-shadow:0 8px 22px -12px rgba(0,0,0,.8)}
 .fav:hover{transform:scale(1.08)}
-.fav.on{animation:lmHeart .6s var(--lm-spring,var(--lm-ease))}
+.fav.on{animation:none}
 @keyframes lmHeart{0%{transform:scale(.7)}45%{transform:scale(1.22)}100%{transform:scale(1)}}
 #lxsetbtn{transition:transform .6s var(--lm-spring,var(--lm-ease)),background-color .3s,border-color .3s,box-shadow .4s}
 #lxsetbtn:hover{transform:rotate(90deg) scale(1.06);background:rgba(255,255,255,.14);box-shadow:0 10px 30px -12px rgba(124,92,255,.8)}
@@ -6963,6 +6999,8 @@ html.lite .lx-modal-bg { backdrop-filter: none !important; -webkit-backdrop-filt
 /* во время морфа поверхность — чистое стекло: содержимое ещё не «прилетело»,
    тяжёлый backdrop-filter отключён, чтобы полёт был дешёвым и не мутным */
 .lm-managed,.lm-managed > *{animation:none!important}
+.lx-ov>*,.lx-ov>.glass::after,#pal>*,.pb::after,#lxkbdov .kbd-card,#lxkbdov .kbd-card::after,#lxkbdov .kbd-row{animation:none!important}
+.lx-ov>.glass::after,#pal>.glass::after,#lxkbdov .kbd-card::after{display:none!important}
 /* «призрак» полноэкранного окна: тёмная панель, которая сжимается в кнопку */
 .lm-ghost-full{background:#0d0e14!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 40px 100px -24px #000,inset 0 1px 0 rgba(255,255,255,.2)!important}
 .lm-ghost-full > *{opacity:.35}
@@ -7101,13 +7139,13 @@ html.lite .lm-liquid-i{box-shadow:none}
 
 /* ---------- звёзды рейтинга ---------- */
 .stars button{transform-origin:50% 60%}
-.stars button.on{animation:lmStarIn .5s var(--lm-spring,var(--lm-ease)) both}
+.stars button.on{animation:none}
 @keyframes lmStarIn{0%{transform:scale(.72) rotate(-12deg)}55%{transform:scale(1.22) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
 .stars:hover button{transition:transform .35s var(--lm-spring,var(--lm-ease))}
 
 /* ---------- реакции ---------- */
 .lx-react-btn span{display:inline-block;min-width:1ch;will-change:transform}
-.lx-react-btn.on{animation:lmReactOn .55s var(--lm-spring,var(--lm-ease)) both}
+.lx-react-btn.on{animation:none}
 @keyframes lmReactOn{0%{transform:scale(.9)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
 .lx-bell-dot::after,#lxbell::after{animation:lmDotPulse 2.2s ease-in-out infinite}
 @keyframes lmDotPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,75,110,.6)}50%{box-shadow:0 0 0 5px rgba(255,75,110,0)}}
@@ -7347,9 +7385,10 @@ html.lm2-quiet .lx-acc::before { animation: none !important; }
 }
 
 /* Кружки цветов */
-.lm2-swatches { display: flex; gap: 9px; flex-wrap: wrap; }
+.lm2-swatches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .lm2-sw {
-  width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
+  width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0 !important;
+  flex: 0 0 32px; box-sizing: border-box; border-radius: 50%; cursor: pointer; border: 2px solid transparent;
   position: relative; transition: transform .4s var(--lm-spring, var(--ease)), border-color .3s;
 }
 .lm2-sw:hover { transform: scale(1.12); }
@@ -7373,6 +7412,22 @@ html.lm2-quiet .lx-acc::before { animation: none !important; }
 
 /* Номер версии / сброс */
 .lm2-set-foot { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+#lxsetov .set-row .sw { flex-shrink: 0; }
+@media (max-width: 640px) {
+  #lxsetov .lx-modal-card { padding: 18px 16px; }
+  #lxsetov .set-row:has(.set-themes, .lm2-swatches, .lm2-seg, .lm2-range, .lx-sel, .btn, .lm2-prev) {
+    flex-direction: column; align-items: stretch; gap: 10px;
+  }
+  #lxsetov .set-row > div:first-child { min-width: 0; }
+  #lxsetov .set-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  #lxsetov .set-th { justify-content: center; width: 100%; }
+  #lxsetov .lm2-swatches { width: 100%; gap: 10px; }
+  #lxsetov .lm2-seg { display: flex; width: 100%; }
+  #lxsetov .lm2-seg button { flex: 1; padding: 9px 6px; text-align: center; }
+  #lxsetov .lm2-range { width: 100%; min-width: 0; }
+  #lxsetov .lm2-range input[type=range] { flex: 1; width: auto; min-width: 0; }
+  #lxsetov .lx-sel { width: 100%; }
+}
 .lm2-set-foot .sp { flex: 1; }
 
 /* Персональный режим текста */
@@ -7416,7 +7471,9 @@ html.no-anim .lm2-prev i { transition: none !important; animation: none !importa
   transform: translate(-50%, -50%) scale(0); animation: lm2Rip .62s var(--ease) forwards;
 }
 @keyframes lm2Rip { to { transform: translate(-50%, -50%) scale(1); opacity: 0 } }
-.btn, .chip, .lx-big, .lx-tool-pill, .lx-tool-fab, .sw, .set-th, .kbd-row, .lx-react-btn { position: relative; overflow: hidden; }
+.btn, .chip, .lx-big, .lx-tool-pill, .lx-tool-fab, .sw, .set-th, .kbd-row, .lx-react-btn, .lx-term-q, .dk, .play, .col h3 { position: relative; overflow: hidden; }
+.lm2-pre { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.1); overflow-x: auto; font: 400 12.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #e6e8ff; }
+html.lm2-quiet .lm2-shimmer::after, html.lm2-quiet .lm2-prev i, html.lm2-quiet .lm2-skel, html.lm2-quiet .lx-bar i, html.lm2-quiet .bars i::after, html.lm2-quiet .lm2-caret { animation-play-state: paused !important; }
 .btn > *:not(.lm2-rip), .chip > *:not(.lm2-rip), .lx-big > *:not(.lm2-rip),
 .lx-tool-pill > *:not(.lm2-rip), .lx-react-btn > *:not(.lm2-rip) { position: relative; z-index: 1; }
 /* страховка: волна никогда не влияет на размер родителя */
@@ -7439,18 +7496,10 @@ html.no-anim .lm2-prev i { transition: none !important; animation: none !importa
 .win .wb:hover i:nth-child(2) { transition-delay: .05s; }
 .win .wb:hover i:nth-child(3) { transition-delay: .1s; }
 
-/* 4. Каскад появления пунктов в меню/дропдаунах */
-#links a, .lx-tool-menu .lx-tool-pill, .kbd-row, .set-row {
+/* 4. Каскад появления строк настроек (#links и .lx-tool-pill анимируются своими модулями) */
+.set-row {
   animation: lm2ItemIn .42s var(--ease) both;
 }
-#links a:nth-child(1), .lx-tool-menu .lx-tool-pill:nth-child(1) { animation-delay: .02s }
-#links a:nth-child(2), .lx-tool-menu .lx-tool-pill:nth-child(2) { animation-delay: .05s }
-#links a:nth-child(3), .lx-tool-menu .lx-tool-pill:nth-child(3) { animation-delay: .08s }
-#links a:nth-child(4), .lx-tool-menu .lx-tool-pill:nth-child(4) { animation-delay: .11s }
-#links a:nth-child(5), .lx-tool-menu .lx-tool-pill:nth-child(5) { animation-delay: .14s }
-#links a:nth-child(6), .lx-tool-menu .lx-tool-pill:nth-child(6) { animation-delay: .17s }
-#links a:nth-child(7), .lx-tool-menu .lx-tool-pill:nth-child(7) { animation-delay: .2s }
-#links:not(.open) a { animation: none; }
 @keyframes lm2ItemIn { from { opacity: 0; transform: translate3d(0, 10px, 0) } to { opacity: 1; transform: none } }
 
 /* 5. Скелетоны для карточек, пока грузится обложка */
@@ -8420,7 +8469,7 @@ html, body { max-width: 100%; overflow-x: clip; }
         if (src === node) ghost.classList.add('lm-ghost-full');
         ghost.style.cssText += ';position:fixed;left:' + cr.x + 'px;top:' + cr.y + 'px;width:' + cr.w + 'px;height:' + cr.h + 'px;' +
           'margin:0;z-index:255;pointer-events:none;overflow:hidden;transform-origin:0 0;max-height:none;max-width:none;' +
-          'opacity:1;transform:none;filter:none;visibility:visible;';
+          'opacity:1;transform:none;filter:none;visibility:visible;transition:none!important;animation:none!important;';
         ghost.classList.remove('lm-content-in');
         doc.body.append(ghost);
       }
@@ -8750,7 +8799,7 @@ html, body { max-width: 100%; overflow-x: clip; }
       if (!menu) return;
       var open = menu.classList.contains('open');
       fab.classList.toggle('lm-open', open);
-      if (!canAnimate()) return;
+      if (!canAnimate() || innerWidth <= 700) return;
       if (open) {
         [].slice.call(menu.children).forEach(function (pill, i, arr) {
           var k = arr.length - 1 - i;
@@ -8825,7 +8874,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
   // 2. Новые строки/сообщения/комментарии появляются «по одной»
   function watchListItems() {
-    var sel = '.lx-term-line,.ai-msg,.lx-cmt,.lx-msg,.lx-row,.row,.empty,.lx-cnt div,.lx-au-proj,.lx-term-q,kbd';
+    var sel = '.lx-cmt,.lx-row,.row,.empty,.lx-cnt div,.lx-au-proj,.lx-term-q,kbd';
     new MutationObserver(function (muts) {
       if (!canAnimate()) return;
       muts.forEach(function (m) {
@@ -8911,7 +8960,7 @@ html, body { max-width: 100%; overflow-x: clip; }
       });
     }, { threshold: .08 });
     function scan() {
-      doc.querySelectorAll('.lx-row,.row,.card,.acard,.bt,.lx-cnt div,.lx-au-proj,.lx-cmt,.set-row,.lx-term-q,.thumbs div').forEach(function (el) {
+      doc.querySelectorAll('.lx-row,.row,.bt,.lx-cnt div,.lx-au-proj,.lx-cmt,.set-row,.lx-term-q,.thumbs div').forEach(function (el) {
         if (el.__lmRevealed || el.__lmSeen) return;
         io.observe(el);
       });
@@ -9660,19 +9709,19 @@ html, body { max-width: 100%; overflow-x: clip; }
     var p = P();
 
     // 1) команды управления приложением
-    if (/^(открой|открыть|запусти|покажи)\s+(терминал|консоль)/.test(low)) { setTimeout(function () { try { LXPro.openTerminal ? LXPro.openTerminal() : LXPro.openAI && null; } catch (e) {} try { window.LXProTerm && LXProTerm.open(); } catch (e) {} }, 260); return { text: 'Открываю **терминал** ❯_', chips: [] }; }
+    if (/^(открой|открыть|запусти|покажи)\s+(терминал|консоль)/.test(low)) { setTimeout(function () { try { if (window.LXPro && LXPro.openTerminal) LXPro.openTerminal(); else { var tb = doc.getElementById('t-term'); if (tb) tb.click(); } } catch (e) {} }, 260); return { isUtility: true, text: 'Открываю **терминал** ❯_', chips: [] }; }
     if (/^(включи|поставь|смени)\s+тему/.test(low)) {
       var t = /кибер|cyan/.test(low) ? 'cyan' : /закат|sunset/.test(low) ? 'sunset' : /моно|mono/.test(low) ? 'mono' : 'classic';
       setTimeout(function () { if (window.lxSetTheme) lxSetTheme(t); }, 200);
-      return { text: 'Тема переключена на **' + t + '** 🎨', chips: [] };
+      return { isUtility: true, text: 'Тема переключена на **' + t + '** 🎨', chips: [] };
     }
-    if (/настройк/.test(low)) { setTimeout(function () { if (window.lxOpenSettings) lxOpenSettings(); }, 240); return { text: 'Открываю **настройки** ⚙ (теперь их заметно больше).', chips: [] }; }
+    if (/настройк/.test(low)) { setTimeout(function () { if (window.lxOpenSettings) lxOpenSettings(); }, 240); return { isUtility: true, text: 'Открываю **настройки** ⚙ (теперь их заметно больше).', chips: [] }; }
 
     // 2) калькулятор / конвертер / утилиты
     var c = calc(q.replace(/^(сколько будет|посчитай|вычисли|реши)\s*/i, ''));
-    if (c) return { text: '🧮 `' + c.expr + '` = **' + c.pretty + '**', chips: [] };
+    if (c) return { isUtility: true, text: '🧮 `' + c.expr + '` = **' + c.pretty + '**', chips: [] };
     var cv = convert(low);
-    if (cv) return { text: '📐 **' + cv.from + '** = **' + cv.to + '**', chips: [] };
+    if (cv) return { isUtility: true, text: '📐 **' + cv.from + '** = **' + cv.to + '**', chips: [] };
 
     var caM = low.match(/(?:шифр\s*цезаря|цезарь)\s*(?:сдвиг\s*)?(\d+)?\s*[:—-]?\s*(.+)/);
     if (caM) { var k = parseInt(caM[1] || '3', 10); return { text: '🔐 Шифр Цезаря (сдвиг ' + k + '):\n`' + caesar(caM[2], k) + '`\nОбратно: `' + caesar(caesar(caM[2], k), -k) + '`', chips: [] }; }
@@ -9744,26 +9793,48 @@ html, body { max-width: 100%; overflow-x: clip; }
   }
 
   /* ---------- свой приёмник вопросов в окне ИИ ---------- */
+  var aiHistory = [];
+  function pushHist(role, text) {
+    if (P().aiHistory === false) return;
+    aiHistory.push({ role: role, text: String(text || '').slice(0, 1200) });
+    if (aiHistory.length > 20) aiHistory = aiHistory.slice(-20);
+  }
   function mdLite(t) {
-    return esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+    var blocks = [];
+    var s = String(t || '').replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, function (_m, _lang, code) {
+      var idx = blocks.length;
+      blocks.push('<pre class="lm2-pre"><code>' + esc(code.replace(/\n$/, '')) + '</code></pre>');
+      return '@@LM2CODE' + idx + '@@';
+    });
+    s = esc(s)
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--b);text-decoration:underline">$1</a>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\n/g, '<br>');
+    s = s.replace(/@@LM2CODE(\d+)@@/g, function (_m, idx) { return blocks[+idx] || ''; });
+    return s;
   }
   function botMsg(res) {
     var log = doc.getElementById('ai-log');
     if (!log) return;
-    var per = /^Думаю/.test((log.lastElementChild || {}).textContent || '');
-    if (log.lastElementChild && /^Думаю/.test(log.lastElementChild.textContent)) log.lastElementChild.remove();
+    while (log.lastElementChild && /^Думаю|^🧠 Спрашиваю/.test(log.lastElementChild.textContent || '')) {
+      log.lastElementChild.remove();
+    }
     var d = doc.createElement('div');
     d.className = 'ai-msg b';
     var img = res.img ? '<div style="margin-top:8px"><img src="' + res.img + '" width="180" height="180" alt="QR" style="border-radius:12px;background:#fff;padding:6px"></div>' : '';
+    var sw = res.swatch ? '<div style="height:36px;border-radius:10px;margin-top:8px;background:' + esc(res.swatch) + ';border:1px solid rgba(255,255,255,.2)"></div>' : '';
     var chips = (res.chips && res.chips.length) ? '<div class="ai-chips">' + res.chips.map(function (c) {
-      if (c.hash) return '<a class="chip" href="' + c.hash + '">' + esc(c.label) + '</a>';
+      if (c.hash) return '<a class="chip" href="' + esc(c.hash) + '">' + esc(c.label) + '</a>';
       if (c.aiq) return '<button type="button" class="chip" data-aiq="' + esc(c.aiq) + '">' + esc(c.label) + '</button>';
+      if (c.act) return '<button type="button" class="chip" data-act="' + esc(c.act) + '">' + esc(c.label) + '</button>';
       return '<button type="button" class="chip">' + esc(c.label) + '</button>';
     }).join('') + '</div>' : '';
-    d.innerHTML = mdLite(res.text || '') + img + chips;
-    d.querySelectorAll('a').forEach(function (a) { a.onclick = function () { var ov = doc.getElementById('lx-ai-ov'); if (ov && ov._closeFlow) ov._closeFlow(); }; });
+    d.innerHTML = mdLite(res.text || '') + img + sw + chips;
+    d.querySelectorAll('a[href^="#"]').forEach(function (a) { a.onclick = function () { var ov = doc.getElementById('lx-ai-ov'); if (ov && ov._closeFlow) ov._closeFlow(); }; });
     log.appendChild(d);
     log.scrollTop = log.scrollHeight;
+    if (res && res.text && !res.weak) pushHist('model', res.text);
   }
   function userMsg(text) {
     var log = doc.getElementById('ai-log');
@@ -9779,6 +9850,55 @@ html, body { max-width: 100%; overflow-x: clip; }
     log.appendChild(t);
     log.scrollTop = log.scrollHeight;
   }
+  function stylePrompt() {
+    return {
+      senior: 'Отвечай как опытный, чуть саркастичный Senior-разработчик на русском языке, чётко и по делу.',
+      friend: 'Отвечай дружелюбно, по-русски, как толковый друг.',
+      strict: 'Отвечай строго, официально и максимально кратко на русском.',
+      short: 'Отвечай очень коротко (1–3 предложения) на русском.'
+    }[P().aiStyle] || 'Отвечай на русском языке, чётко и по делу.';
+  }
+  async function askGeminiCloud(text) {
+    var gKey = '';
+    try { gKey = localStorage.getItem('lumen_gemini_key') || ''; } catch (e) {}
+    if (!gKey) return null;
+    try {
+      var contents = (P().aiHistory !== false ? aiHistory.slice(-10) : []).map(function (m) {
+        return { role: m.role === 'model' ? 'model' : 'user', parts: [{ text: m.text }] };
+      });
+      contents.push({ role: 'user', parts: [{ text: text }] });
+      var apiResp = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(gKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: stylePrompt() + ' Ты встроен в сайт Lumen.' }] },
+          contents: contents
+        })
+      }).then(function (r) { return r.json(); });
+      var cloudTxt = apiResp && apiResp.candidates && apiResp.candidates[0] && apiResp.candidates[0].content && apiResp.candidates[0].content.parts && apiResp.candidates[0].content.parts[0] && apiResp.candidates[0].content.parts[0].text;
+      if (cloudTxt) return { text: cloudTxt.trim(), chips: [] };
+    } catch (e) {}
+    return null;
+  }
+  async function askWiki(text) {
+    if (P().aiWiki === false || !navigator.onLine) return null;
+    try {
+      var wikiQ = text.replace(/^(что такое|кто такой|кто такая|что за|расскажи про|объясни простыми словами|объясни|зачем|почему)\s+/i, '').replace(/[?!.]+$/g, '').trim();
+      if (wikiQ.length < 2) return null;
+      var ws = await fetch('https://ru.wikipedia.org/w/api.php?action=opensearch&origin=*&limit=1&format=json&search=' + encodeURIComponent(wikiQ)).then(function (r) { return r.json(); });
+      var title = ws && ws[1] && ws[1][0];
+      if (!title) return null;
+      var sum = await fetch('https://ru.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title)).then(function (r) { return r.json(); });
+      if (sum && sum.extract) {
+        var pageUrl = (sum.content_urls && sum.content_urls.desktop && sum.content_urls.desktop.page) || ('https://ru.wikipedia.org/wiki/' + encodeURIComponent(sum.title.replace(/\s+/g, '_')));
+        return {
+          text: '📚 **' + sum.title + '**\n\n' + sum.extract.slice(0, 520) + (sum.extract.length > 520 ? '…' : '') + '\n\n[Открыть в Википедии](' + pageUrl + ')',
+          chips: [{ label: '💡 Идея на эту тему', aiq: 'придумай идею проекта про ' + sum.title }]
+        };
+      }
+    } catch (e) {}
+    return null;
+  }
   var AI_SEL = '#lx-ai-ov, #ai-form, #ai-log, .ai-msg';
   doc.addEventListener('submit', function (e) {
     var f = e.target;
@@ -9786,55 +9906,86 @@ html, body { max-width: 100%; overflow-x: clip; }
     var inp = f.querySelector('#ai-in');
     var text = inp && inp.value.trim();
     if (!text) return;
-    var mine = null;
-    try { mine = answer(text); } catch (err) {}
-    // всегда отвечаем сами: не отдаём «мусор» встроенному обработчику с его заглушкой
-    if (!mine) mine = { text: 'Не совсем понял запрос «' + esc(text) + '». Напиши чуть подробнее — например «что такое …», «посчитай 2^10+5» или «напиши стих про …».', chips: [{ label: '🧠 Что ты умеешь', aiq: 'что ты умеешь' }] };
     e.preventDefault();
     e.stopImmediatePropagation();
     inp.value = '';
     userMsg(text);
+    pushHist('user', text);
     var spd = (P().aiSpeed === 'fast' ? 90 : P().aiSpeed === 'deep' ? 320 : 180);
-    // если загружена настоящая нейросеть и офлайн-мозг не знает ответа — спрашиваем её
-    function useNeural() {
-      return !!(window.__lxNeuralPipe && mine && mine.weak && P().aiLocal !== false);
-    }
-    if (useNeural()) {
-      var log = doc.getElementById('ai-log');
-      var think = doc.createElement('div');
-      think.className = 'ai-msg b';
-      think.style.opacity = .6;
-      think.innerHTML = '🧠 Спрашиваю локальную нейросеть<span class="lm2-typing"><i></i><i></i><i></i></span>';
-      log.appendChild(think); log.scrollTop = log.scrollHeight;
-      var styleHint = { senior: 'Отвечай как опытный Senior-разработчик, по-русски, по делу.', friend: 'Отвечай дружелюбно, по-русски, как друг.', strict: 'Отвечай строго и кратко, по-русски.', short: 'Отвечай очень коротко, 1–2 предложения, по-русски.' }[P().aiStyle] || '';
-      Promise.resolve().then(function () {
-        return window.__lxNeuralPipe([{ role: 'user', content: (styleHint ? styleHint + '\n\n' : '') + text }], { max_new_tokens: 200, temperature: 0.7 });
-      }).then(function (out) {
-        var gen = out && out[0] && out[0].generated_text;
-        var ans = Array.isArray(gen) ? (gen[gen.length - 1].content || '') : String(gen || '');
-        ans = ans.replace(/^[\s\S]*?<\|im_start\|>assistant\s*/i, '').trim();
-        if (think.parentNode) think.remove();
-        if (ans && ans.length > 2) botMsg({ text: '🧠 ' + ans, chips: [] });
-        else botMsg(mine);
-      }).catch(function () {
-        if (think.parentNode) think.remove();
-        botMsg(mine);
-      });
-      return;
-    }
-    setTimeout(function () { botMsg(mine); }, spd);
+
+    (async function () {
+      var gKey = '';
+      try { gKey = localStorage.getItem('lumen_gemini_key') || ''; } catch (err) {}
+      if (gKey) {
+        var cloudRes = await askGeminiCloud(text);
+        if (cloudRes) { botMsg(cloudRes); return; }
+      }
+
+      var mine = null;
+      try { mine = answer(text); } catch (err) {}
+      if (!mine) mine = { weak: true, text: 'Не совсем понял запрос «' + text + '». Напиши чуть подробнее — например «что такое …», «посчитай 2^10+5» или «напиши стих про …».', chips: [{ label: '🧠 Что ты умеешь', aiq: 'что ты умеешь' }] };
+
+      var forceNeural = /^нейросеть\b|^\/ai\b/i.test(text);
+      if (window.__lxNeuralPipe && (forceNeural || (mine && mine.weak)) && P().aiLocal !== false) {
+        try {
+          var cleanQ = text.replace(/^нейросеть\s*[:,-]?\s*|^\/ai\s+/i, '').trim() || text;
+          var logEl2 = doc.getElementById('ai-log');
+          if (logEl2 && logEl2.lastElementChild && /^Думаю/.test(logEl2.lastElementChild.textContent || '')) {
+            logEl2.lastElementChild.innerHTML = '🧠 Нейросеть генерирует ответ<span class="lm2-typing"><i></i><i></i><i></i></span>';
+          }
+          await new Promise(function (r) { setTimeout(r, 90); });
+          var isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+          var msgs = [{ role: 'user', content: cleanQ }];
+          var out = await window.__lxNeuralPipe(msgs, { max_new_tokens: isMob ? 48 : 96, do_sample: false });
+          var gen = out && out[0] && out[0].generated_text;
+          var ans = Array.isArray(gen) ? (gen[gen.length - 1].content || '') : String(gen || '');
+          ans = ans.replace(/^[\s\S]*?<\|im_start\|>assistant\s*/i, '').trim();
+          if (ans && ans.length > 2) { botMsg({ text: '🧠 ' + ans, chips: [] }); return; }
+        } catch (err) {}
+      }
+
+      if (mine && mine.weak) {
+        var wikiRes = await askWiki(text);
+        if (wikiRes) { botMsg(wikiRes); return; }
+      }
+
+      setTimeout(function () { botMsg(mine); }, spd);
+    })();
   }, true);
 
-  // чипы-подсказки тоже идут через новый мозг
+  // чипы-подсказки и action-кнопки тоже идут через новый мозг
   doc.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('#lx-ai-ov [data-aiq]');
-    if (!b) return;
-    var form = doc.getElementById('ai-form'), inp = doc.getElementById('ai-in');
-    if (!form || !inp) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    inp.value = b.dataset.aiq;
-    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    if (b) {
+      var form = doc.getElementById('ai-form'), inp = doc.getElementById('ai-in');
+      if (!form || !inp) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      inp.value = b.dataset.aiq;
+      form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      return;
+    }
+    var actBtn = e.target.closest && e.target.closest('#lx-ai-ov [data-act]');
+    if (actBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var act = actBtn.dataset.act;
+      var ov = doc.getElementById('lx-ai-ov');
+      if (ov && ov._closeFlow) ov._closeFlow();
+      setTimeout(function () {
+        if (act === 'rand' && window.LXPro && LXPro.openRandom) LXPro.openRandom();
+        else if (act === 'stat' && window.LXPro && LXPro.openAnalytics) LXPro.openAnalytics();
+        else if (act === 'term' && window.LXPro && LXPro.openTerminal) LXPro.openTerminal();
+        else if (act === 'pull_neural' && window.LXPro && LXPro.openTerminal) {
+          LXPro.openTerminal();
+          setTimeout(function () {
+            var tin = doc.getElementById('lx-term-in');
+            var tf = doc.getElementById('lx-term-form');
+            if (tin && tf) { tin.value = 'pull smollm'; tf.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true })); }
+          }, 420);
+        }
+      }, 260);
+    }
   }, true);
 
   /* ---------- обёртка над aiReply в приложении (если он всё-таки глобальный) ---------- */
@@ -9932,6 +10083,7 @@ html, body { max-width: 100%; overflow-x: clip; }
         };
         var cl = bar.querySelector('#lm2-ai-clear');
         if (cl) cl.onclick = function () {
+          aiHistory = [];
           var l = ov.querySelector('#ai-log');
           if (l) l.innerHTML = '<div class="ai-msg b">Чат очищен. Спрашивай заново.</div>';
         };
@@ -10821,6 +10973,7 @@ html, body { max-width: 100%; overflow-x: clip; }
   var rq = window.requestAnimationFrame || function (f) { setTimeout(f, 16); };
 
   /* ---------- 1. Ripple на всех кнопках ---------- */
+  window.__lm2RippleActive = true;
   var RIP_SEL = '.btn, .chip, .lx-big, .lx-tool-pill, .lx-tool-fab, .sw, .set-th, .kbd-row, .lx-react-btn, .lx-term-q, .dk, .bt, .play, #lxsetbtn, #kb, #burger, .col h3';
   doc.addEventListener('pointerdown', function (e) {
     if (noAnim()) return;
@@ -10904,8 +11057,10 @@ html, body { max-width: 100%; overflow-x: clip; }
     var h = doc.querySelector('#app h1, #app h2');
     if (!h || h.__lm2) return;
     h.__lm2 = true;
-    if (noAnim()) return;
+    if (noAnim() || lite()) return;
     try {
+      var cs = getComputedStyle(h);
+      if (!cs.backgroundImage || cs.backgroundImage === 'none') return;
       h.animate([
         { backgroundPosition: '0% 50%' }, { backgroundPosition: '100% 50%' }, { backgroundPosition: '0% 50%' }
       ], { duration: 6000, iterations: Infinity, easing: 'linear' });
@@ -10929,6 +11084,7 @@ html, body { max-width: 100%; overflow-x: clip; }
 
   /* ---------- 7. «Живые» числа: плавный перекат при изменении ---------- */
   function liveNumbers() {
+    if (window.LM && window.LM.__engine) return;
     var sel = '.count b, .stats b, .lx-cnt b, .lx-avg-lbl, .lx-react-btn span';
     new MutationObserver(function (muts) {
       if (noAnim()) return;
